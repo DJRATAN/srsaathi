@@ -356,10 +356,16 @@ function Workspace() {
               Color Tags
             </h3>
             <div className="flex gap-2">
-              {["bg-red-500", "bg-yellow-500", "bg-blue-500", "bg-purple-500", "bg-emerald-500"].map((c) => (
+              {[
+                "bg-red-500/80",
+                "bg-yellow-500/80",
+                "bg-blue-500/80",
+                "bg-purple-500/80",
+                "bg-emerald-500/80",
+              ].map((c) => (
                 <button
                   key={c}
-                  className={`size-5 rounded-full ${c}/80 hover:scale-110 transition border border-border`}
+                  className={`size-5 rounded-full hover:scale-110 transition border border-border ${c}`}
                 />
               ))}
             </div>
