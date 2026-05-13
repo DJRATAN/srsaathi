@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import JSZip from "jszip";
 import {
   Category,
   CATEGORY_META,
@@ -58,6 +59,8 @@ function Workspace() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [index, setIndex] = useState(0);
+  const [filter, setFilter] = useState<string>("all");
+  const [isDownloading, setIsDownloading] = useState(false);
 
   const projectQuery = useQuery({
     queryKey: ["project", projectId],
@@ -89,7 +92,14 @@ function Workspace() {
   });
 
   const assets = mediaQuery.data ?? [];
-  const current = assets[index];
+  
+  const filteredAssets = useMemo(() => {
+    if (filter === "all") return assets;
+    if (filter === "unsorted") return assets.filter((a) => !a.category);
+    return assets.filter((a) => a.category === filter);
+  }, [assets, filter]);
+
+  const current = filteredAssets[index];
 
   const counts = useMemo(() => {
     const c: Record<Category, number> = { final: 0, must_edit: 0, shortlist: 0, reject: 0, reel: 0, album: 0 };
@@ -104,10 +114,12 @@ function Workspace() {
     if (!current) return;
     const previous = current.category;
     // optimistic
-    qc.setQueryData<typeof assets>(["media", projectId], (prev) =>
+    qc.setQueryData<Asset[]>(["media", projectId], (prev) =>
       (prev ?? []).map((a) => a.id === current.id ? { ...a, category: cat } : a),
     );
-    setIndex((i) => Math.min(i + 1, assets.length - 1));
+    // If we're in a specific category filter or unsorted, we might want to move to next or stay.
+    // For now, moving to next in the filtered list is standard.
+    setIndex((i) => Math.min(i + 1, filteredAssets.length - 1));
 
     const { error } = await supabase
       .from("media_assets")
@@ -121,8 +133,66 @@ function Workspace() {
     }
   };
 
-  const next = () => setIndex((i) => Math.min(i + 1, Math.max(assets.length - 1, 0)));
+  const next = () => setIndex((i) => Math.min(i + 1, Math.max(filteredAssets.length - 1, 0)));
   const prev = () => setIndex((i) => Math.max(i - 1, 0));
+
+  const handleDownloadAll = async () => {
+    if (assets.length === 0 || isDownloading) return;
+    
+    setIsDownloading(true);
+    const toastId = toast.loading("Preparing your download...");
+    
+    try {
+      const zip = new JSZip();
+      
+      // We'll download in small batches to avoid overwhelming the browser
+      const batchSize = 5;
+      for (let i = 0; i < assets.length; i += batchSize) {
+        const batch = assets.slice(i, i + batchSize);
+        toast.loading(`Downloading files (${i + 1} to ${Math.min(i + batchSize, assets.length)} of ${assets.length})...`, { id: toastId });
+        
+        await Promise.all(batch.map(async (asset) => {
+          try {
+            const { data, error } = await supabase.storage
+              .from("media")
+              .download(asset.storage_path);
+            
+            if (error) throw error;
+            if (!data) return;
+
+            const folderName = asset.category ? CATEGORY_META[asset.category].label : "Unsorted";
+            zip.file(`${folderName}/${asset.file_name}`, data);
+          } catch (err) {
+            console.error(`Failed to download ${asset.file_name}:`, err);
+            toast.error(`Failed to download ${asset.file_name}`, { id: toastId });
+          }
+        }));
+      }
+
+      toast.loading("Generating ZIP file (this may take a moment)...", { id: toastId });
+      const content = await zip.generateAsync({ type: "blob" }, (metadata) => {
+        if (metadata.percent) {
+          toast.loading(`Compressing: ${Math.round(metadata.percent)}%`, { id: toastId });
+        }
+      });
+
+      const url = window.URL.createObjectURL(content);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `${projectQuery.data?.name || "project"}-selection.zip`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      window.URL.revokeObjectURL(url);
+      
+      toast.success("Download complete!", { id: toastId });
+    } catch (error: any) {
+      console.error("Download failed:", error);
+      toast.error(`Download failed: ${error.message}`, { id: toastId });
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -136,10 +206,12 @@ function Workspace() {
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  // Clamp index when data length changes
+  // Clamp index when data length changes or filter changes
   useEffect(() => {
-    if (index >= assets.length) setIndex(Math.max(assets.length - 1, 0));
-  }, [assets.length, index]);
+    if (index >= filteredAssets.length) {
+      setIndex(Math.max(filteredAssets.length - 1, 0));
+    }
+  }, [filteredAssets.length, index]);
 
   if (projectQuery.isLoading || mediaQuery.isLoading) {
     return (
@@ -183,23 +255,49 @@ function Workspace() {
               Folders
             </h3>
             <div className="space-y-1">
-              <Folder name="All Assets" count={assets.length} active />
-              <Folder name="Unsorted" count={assets.length - labeled} muted />
+              <Folder 
+                name="All" 
+                count={assets.length} 
+                active={filter === "all"} 
+                onClick={() => setFilter("all")}
+              />
+              <Folder 
+                name="Unsorted" 
+                count={assets.length - labeled} 
+                active={filter === "unsorted"}
+                onClick={() => setFilter("unsorted")}
+                muted 
+              />
               {CATEGORY_VALUES.map((c) => (
-                <Folder key={c} name={CATEGORY_META[c].label} count={counts[c]} accent={CATEGORY_META[c].cls.split(" ").find((s) => s.startsWith("text-"))} />
+                <Folder 
+                  key={c} 
+                  name={CATEGORY_META[c].label} 
+                  count={counts[c]} 
+                  active={filter === c}
+                  onClick={() => setFilter(c)}
+                  accent={CATEGORY_META[c].cls.split(" ").find((s) => s.startsWith("text-"))} 
+                />
               ))}
             </div>
           </div>
         </div>
 
-        <div className="p-4 border-t border-border">
-          <Link
-            to="/upload"
-            className="block w-full text-center bg-accent text-accent-foreground py-2.5 rounded-lg text-sm font-medium shadow-glow-accent hover:opacity-90 transition"
-          >
-            Add more files
-          </Link>
-        </div>
+          <div className="p-4 space-y-3 border-t border-border">
+            <button
+              onClick={handleDownloadAll}
+              disabled={isDownloading || assets.length === 0}
+              className="w-full flex items-center justify-center gap-2 bg-panel border border-border text-foreground py-2.5 rounded-lg text-sm font-medium hover:bg-panel-elevated transition disabled:opacity-50"
+            >
+              <Sparkles className={`size-4 ${isDownloading ? "animate-spin" : ""}`} />
+              {isDownloading ? "Zipping..." : "Download as ZIP All"}
+            </button>
+            <Link
+              to="/upload"
+              className="block w-full text-center bg-accent text-accent-foreground py-2.5 rounded-lg text-sm font-medium shadow-glow-accent hover:opacity-90 transition"
+            >
+              Add more files
+            </Link>
+          </div>
       </aside>
 
       {/* Stage */}
@@ -225,7 +323,7 @@ function Workspace() {
               </div>
             )}
             <span className="text-[10px] font-mono text-muted-foreground">
-              {assets.length === 0 ? 0 : index + 1} / {assets.length}
+              {filteredAssets.length === 0 ? 0 : index + 1} / {filteredAssets.length}
             </span>
             <button className="px-3 py-1.5 border border-border rounded-md text-xs font-medium hover:bg-panel inline-flex items-center gap-1.5">
               <Share2 className="size-3.5" /> Share
@@ -235,7 +333,7 @@ function Workspace() {
 
         {/* Preview */}
         <div className="flex-1 p-6 flex items-center justify-center overflow-hidden relative">
-          {assets.length === 0 ? (
+          {filteredAssets.length === 0 ? (
             <div className="text-center max-w-md">
               <Images className="size-10 text-muted-foreground/40 mx-auto" />
               <h3 className="font-serif italic text-2xl mt-4">No media yet</h3>
@@ -271,7 +369,7 @@ function Workspace() {
         </div>
 
         {/* Action bar */}
-        {assets.length > 0 && (
+        {filteredAssets.length > 0 && (
           <div className="border-t border-border bg-panel">
             <div className="px-6 py-4 flex items-center gap-6">
               <div className="hidden xl:flex flex-col gap-1.5">
@@ -317,7 +415,7 @@ function Workspace() {
 
             {/* Filmstrip */}
             <div className="border-t border-border px-6 py-3 flex gap-2 overflow-x-auto scrollbar-hide">
-              {assets.map((a, i) => {
+              {filteredAssets.map((a, i) => {
                 const meta = a.category ? CATEGORY_META[a.category] : null;
                 const url = (a as Asset & { url: string | null }).url;
                 return (
@@ -376,19 +474,19 @@ function Preview({ asset }: { asset: (Asset & { url: string | null }) | undefine
 }
 
 function Folder({
-  name, count, active, muted, accent,
-}: { name: string; count: number; active?: boolean; muted?: boolean; accent?: string }) {
+  name, count, active, muted, accent, onClick,
+}: { name: string; count: number; active?: boolean; muted?: boolean; accent?: string; onClick: () => void }) {
   return (
-    <div
+    <button
+      onClick={onClick}
       className={[
         "w-full flex items-center justify-between px-3 py-2 rounded-md text-sm transition",
-        active ? "bg-accent/10 text-accent" : "hover:bg-panel",
-        muted ? "text-muted-foreground" : "",
-        accent ?? "",
+        active ? "bg-accent/10 text-accent font-medium shadow-sm" : "hover:bg-panel text-muted-foreground hover:text-foreground",
+        active && accent ? accent : "",
       ].join(" ")}
     >
       <span>{name}</span>
       <span className="text-[10px] font-mono opacity-70">{count}</span>
-    </div>
+    </button>
   );
 }
