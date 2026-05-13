@@ -14,7 +14,113 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      media_assets: {
+        Row: {
+          category: Database["public"]["Enums"]["media_category"] | null
+          created_at: string
+          file_name: string
+          height: number | null
+          id: string
+          mime_type: string | null
+          owner_id: string
+          project_id: string
+          size_bytes: number | null
+          sort_order: number
+          storage_path: string
+          width: number | null
+        }
+        Insert: {
+          category?: Database["public"]["Enums"]["media_category"] | null
+          created_at?: string
+          file_name: string
+          height?: number | null
+          id?: string
+          mime_type?: string | null
+          owner_id: string
+          project_id: string
+          size_bytes?: number | null
+          sort_order?: number
+          storage_path: string
+          width?: number | null
+        }
+        Update: {
+          category?: Database["public"]["Enums"]["media_category"] | null
+          created_at?: string
+          file_name?: string
+          height?: number | null
+          id?: string
+          mime_type?: string | null
+          owner_id?: string
+          project_id?: string
+          size_bytes?: number | null
+          sort_order?: number
+          storage_path?: string
+          width?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_assets_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          email: string | null
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          email?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      projects: {
+        Row: {
+          client_name: string | null
+          cover_path: string | null
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+          shoot_date: string | null
+          updated_at: string
+        }
+        Insert: {
+          client_name?: string | null
+          cover_path?: string | null
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+          shoot_date?: string | null
+          updated_at?: string
+        }
+        Update: {
+          client_name?: string | null
+          cover_path?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+          shoot_date?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +129,13 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      media_category:
+        | "final"
+        | "must_edit"
+        | "shortlist"
+        | "reject"
+        | "reel"
+        | "album"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +262,15 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      media_category: [
+        "final",
+        "must_edit",
+        "shortlist",
+        "reject",
+        "reel",
+        "album",
+      ],
+    },
   },
 } as const
