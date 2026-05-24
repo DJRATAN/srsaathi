@@ -170,8 +170,16 @@ function SuperAdminDashboard() {
   /* ── Mutations ── */
   const createCompany = useMutation({
     mutationFn: async (payload: typeof formData) => {
-      const { data, error } = await supabase.functions.invoke("provision-company", {
-        body: payload,
+      const { data, error } = await supabase.rpc("provision_company", {
+        p_name: payload.name,
+        p_slug: payload.slug,
+        p_email: payload.email,
+        p_phone: payload.phone,
+        p_address: payload.address,
+        p_theme_color: payload.theme_color,
+        p_admin_name: payload.admin_name,
+        p_admin_email: payload.admin_email,
+        p_admin_password: payload.admin_password,
       });
       if (error) throw error;
       if (data?.error) throw new Error(data.error);
