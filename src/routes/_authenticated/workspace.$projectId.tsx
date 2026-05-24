@@ -22,9 +22,14 @@ import {
   BookImage,
   Images,
   ArrowLeft,
+  History,
+  Download,
 } from "lucide-react";
 import { toast } from "sonner";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
+import { HistoryPanel } from "@/components/workspace/HistoryPanel";
+import { ShareDialog } from "@/components/workspace/ShareDialog";
+
 
 export const Route = createFileRoute("/_authenticated/workspace/$projectId")({
   head: () => ({
@@ -62,6 +67,9 @@ function Workspace() {
   const [index, setIndex] = useState(0);
   const [filter, setFilter] = useState<string>("all");
   const [isDownloading, setIsDownloading] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [showShare, setShowShare] = useState(false);
+
 
   const projectQuery = useQuery({
     queryKey: ["project", projectId],
@@ -341,10 +349,26 @@ function Workspace() {
             <span className="text-[10px] font-mono text-muted-foreground">
               {filteredAssets.length === 0 ? 0 : index + 1} / {filteredAssets.length}
             </span>
-            <button className="px-3 py-1.5 border border-border rounded-md text-xs font-medium hover:bg-panel inline-flex items-center gap-1.5">
+            <Link
+              to="/export/$projectId"
+              params={{ projectId }}
+              className="px-3 py-1.5 border border-border rounded-md text-xs font-medium hover:bg-panel inline-flex items-center gap-1.5"
+            >
+              <Download className="size-3.5" /> Export
+            </Link>
+            <button
+              onClick={() => setShowHistory((v) => !v)}
+              className={`px-3 py-1.5 border rounded-md text-xs font-medium inline-flex items-center gap-1.5 ${showHistory ? "border-accent text-accent bg-accent/10" : "border-border hover:bg-panel"}`}
+            >
+              <History className="size-3.5" /> History
+            </button>
+            <button
+              onClick={() => setShowShare(true)}
+              className="px-3 py-1.5 border border-border rounded-md text-xs font-medium hover:bg-panel inline-flex items-center gap-1.5"
+            >
               <Share2 className="size-3.5" /> Share
             </button>
-          </div>
+
         </header>
 
         {/* Preview */}
