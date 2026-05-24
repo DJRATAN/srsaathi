@@ -487,7 +487,13 @@ function Workspace() {
           </div>
         )}
       </section>
+      {showHistory && (
+        <aside className="w-80 shrink-0 border-l border-border bg-sidebar">
+          <HistoryPanel projectId={projectId} />
+        </aside>
+      )}
     </div>
+
   );
 }
 
