@@ -37,9 +37,11 @@ function getSidebarNav(role: string | null): { items: NavItem[]; label: string }
         label: "Management",
         items: [
           { to: "/manager", icon: LayoutDashboard, label: "Dashboard", sub: "Overview" },
-          { to: "/upload", icon: Upload, label: "Projects", sub: "Resources" },
+          { to: "/upload", icon: Upload, label: "Upload", sub: "New shoot" },
+          { to: "/import", icon: FileText, label: "Bulk Import", sub: "CSV mapping" },
         ],
       };
+
     default: // employee
       return {
         label: "My Workspace",

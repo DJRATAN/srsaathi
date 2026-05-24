@@ -13,12 +13,15 @@ import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
+import { Route as ReviewTokenRouteImport } from './routes/review.$token'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
 import { Route as AuthenticatedManagerRouteImport } from './routes/_authenticated/manager'
+import { Route as AuthenticatedImportRouteImport } from './routes/_authenticated/import'
 import { Route as AuthenticatedEmployeeRouteImport } from './routes/_authenticated/employee'
 import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
 import { Route as AuthenticatedSuperAdminIndexRouteImport } from './routes/_authenticated/super-admin/index'
 import { Route as AuthenticatedWorkspaceProjectIdRouteImport } from './routes/_authenticated/workspace.$projectId'
+import { Route as AuthenticatedExportProjectIdRouteImport } from './routes/_authenticated/export.$projectId'
 import { Route as AuthenticatedEmployeeRequestsRouteImport } from './routes/_authenticated/employee/requests'
 import { Route as AuthenticatedEmployeeCalendarRouteImport } from './routes/_authenticated/employee/calendar'
 import { Route as AuthenticatedAdminUsersRouteImport } from './routes/_authenticated/admin/users'
@@ -43,6 +46,11 @@ const AuthenticatedIndexRoute = AuthenticatedIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const ReviewTokenRoute = ReviewTokenRouteImport.update({
+  id: '/review/$token',
+  path: '/review/$token',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
   id: '/upload',
   path: '/upload',
@@ -51,6 +59,11 @@ const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
 const AuthenticatedManagerRoute = AuthenticatedManagerRouteImport.update({
   id: '/manager',
   path: '/manager',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedImportRoute = AuthenticatedImportRouteImport.update({
+  id: '/import',
+  path: '/import',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedEmployeeRoute = AuthenticatedEmployeeRouteImport.update({
@@ -73,6 +86,12 @@ const AuthenticatedWorkspaceProjectIdRoute =
   AuthenticatedWorkspaceProjectIdRouteImport.update({
     id: '/workspace/$projectId',
     path: '/workspace/$projectId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedExportProjectIdRoute =
+  AuthenticatedExportProjectIdRouteImport.update({
+    id: '/export/$projectId',
+    path: '/export/$projectId',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedEmployeeRequestsRoute =
@@ -105,12 +124,15 @@ export interface FileRoutesByFullPath {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/employee': typeof AuthenticatedEmployeeRouteWithChildren
+  '/import': typeof AuthenticatedImportRoute
   '/manager': typeof AuthenticatedManagerRoute
   '/upload': typeof AuthenticatedUploadRoute
+  '/review/$token': typeof ReviewTokenRoute
   '/admin/departments': typeof AuthenticatedAdminDepartmentsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/employee/calendar': typeof AuthenticatedEmployeeCalendarRoute
   '/employee/requests': typeof AuthenticatedEmployeeRequestsRoute
+  '/export/$projectId': typeof AuthenticatedExportProjectIdRoute
   '/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
   '/super-admin/': typeof AuthenticatedSuperAdminIndexRoute
 }
@@ -119,13 +141,16 @@ export interface FileRoutesByTo {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/admin': typeof AuthenticatedAdminRouteWithChildren
   '/employee': typeof AuthenticatedEmployeeRouteWithChildren
+  '/import': typeof AuthenticatedImportRoute
   '/manager': typeof AuthenticatedManagerRoute
   '/upload': typeof AuthenticatedUploadRoute
+  '/review/$token': typeof ReviewTokenRoute
   '/': typeof AuthenticatedIndexRoute
   '/admin/departments': typeof AuthenticatedAdminDepartmentsRoute
   '/admin/users': typeof AuthenticatedAdminUsersRoute
   '/employee/calendar': typeof AuthenticatedEmployeeCalendarRoute
   '/employee/requests': typeof AuthenticatedEmployeeRequestsRoute
+  '/export/$projectId': typeof AuthenticatedExportProjectIdRoute
   '/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
   '/super-admin': typeof AuthenticatedSuperAdminIndexRoute
 }
@@ -136,13 +161,16 @@ export interface FileRoutesById {
   '/sitemap.xml': typeof SitemapDotxmlRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteWithChildren
   '/_authenticated/employee': typeof AuthenticatedEmployeeRouteWithChildren
+  '/_authenticated/import': typeof AuthenticatedImportRoute
   '/_authenticated/manager': typeof AuthenticatedManagerRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
+  '/review/$token': typeof ReviewTokenRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/admin/departments': typeof AuthenticatedAdminDepartmentsRoute
   '/_authenticated/admin/users': typeof AuthenticatedAdminUsersRoute
   '/_authenticated/employee/calendar': typeof AuthenticatedEmployeeCalendarRoute
   '/_authenticated/employee/requests': typeof AuthenticatedEmployeeRequestsRoute
+  '/_authenticated/export/$projectId': typeof AuthenticatedExportProjectIdRoute
   '/_authenticated/workspace/$projectId': typeof AuthenticatedWorkspaceProjectIdRoute
   '/_authenticated/super-admin/': typeof AuthenticatedSuperAdminIndexRoute
 }
@@ -154,12 +182,15 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/admin'
     | '/employee'
+    | '/import'
     | '/manager'
     | '/upload'
+    | '/review/$token'
     | '/admin/departments'
     | '/admin/users'
     | '/employee/calendar'
     | '/employee/requests'
+    | '/export/$projectId'
     | '/workspace/$projectId'
     | '/super-admin/'
   fileRoutesByTo: FileRoutesByTo
@@ -168,13 +199,16 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/admin'
     | '/employee'
+    | '/import'
     | '/manager'
     | '/upload'
+    | '/review/$token'
     | '/'
     | '/admin/departments'
     | '/admin/users'
     | '/employee/calendar'
     | '/employee/requests'
+    | '/export/$projectId'
     | '/workspace/$projectId'
     | '/super-admin'
   id:
@@ -184,13 +218,16 @@ export interface FileRouteTypes {
     | '/sitemap.xml'
     | '/_authenticated/admin'
     | '/_authenticated/employee'
+    | '/_authenticated/import'
     | '/_authenticated/manager'
     | '/_authenticated/upload'
+    | '/review/$token'
     | '/_authenticated/'
     | '/_authenticated/admin/departments'
     | '/_authenticated/admin/users'
     | '/_authenticated/employee/calendar'
     | '/_authenticated/employee/requests'
+    | '/_authenticated/export/$projectId'
     | '/_authenticated/workspace/$projectId'
     | '/_authenticated/super-admin/'
   fileRoutesById: FileRoutesById
@@ -199,6 +236,7 @@ export interface RootRouteChildren {
   AuthenticatedRoute: typeof AuthenticatedRouteWithChildren
   LoginRoute: typeof LoginRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ReviewTokenRoute: typeof ReviewTokenRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -231,6 +269,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/review/$token': {
+      id: '/review/$token'
+      path: '/review/$token'
+      fullPath: '/review/$token'
+      preLoaderRoute: typeof ReviewTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/upload': {
       id: '/_authenticated/upload'
       path: '/upload'
@@ -243,6 +288,13 @@ declare module '@tanstack/react-router' {
       path: '/manager'
       fullPath: '/manager'
       preLoaderRoute: typeof AuthenticatedManagerRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/import': {
+      id: '/_authenticated/import'
+      path: '/import'
+      fullPath: '/import'
+      preLoaderRoute: typeof AuthenticatedImportRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/employee': {
@@ -271,6 +323,13 @@ declare module '@tanstack/react-router' {
       path: '/workspace/$projectId'
       fullPath: '/workspace/$projectId'
       preLoaderRoute: typeof AuthenticatedWorkspaceProjectIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/export/$projectId': {
+      id: '/_authenticated/export/$projectId'
+      path: '/export/$projectId'
+      fullPath: '/export/$projectId'
+      preLoaderRoute: typeof AuthenticatedExportProjectIdRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/employee/requests': {
@@ -335,9 +394,11 @@ const AuthenticatedEmployeeRouteWithChildren =
 interface AuthenticatedRouteChildren {
   AuthenticatedAdminRoute: typeof AuthenticatedAdminRouteWithChildren
   AuthenticatedEmployeeRoute: typeof AuthenticatedEmployeeRouteWithChildren
+  AuthenticatedImportRoute: typeof AuthenticatedImportRoute
   AuthenticatedManagerRoute: typeof AuthenticatedManagerRoute
   AuthenticatedUploadRoute: typeof AuthenticatedUploadRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedExportProjectIdRoute: typeof AuthenticatedExportProjectIdRoute
   AuthenticatedWorkspaceProjectIdRoute: typeof AuthenticatedWorkspaceProjectIdRoute
   AuthenticatedSuperAdminIndexRoute: typeof AuthenticatedSuperAdminIndexRoute
 }
@@ -345,9 +406,11 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAdminRoute: AuthenticatedAdminRouteWithChildren,
   AuthenticatedEmployeeRoute: AuthenticatedEmployeeRouteWithChildren,
+  AuthenticatedImportRoute: AuthenticatedImportRoute,
   AuthenticatedManagerRoute: AuthenticatedManagerRoute,
   AuthenticatedUploadRoute: AuthenticatedUploadRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedExportProjectIdRoute: AuthenticatedExportProjectIdRoute,
   AuthenticatedWorkspaceProjectIdRoute: AuthenticatedWorkspaceProjectIdRoute,
   AuthenticatedSuperAdminIndexRoute: AuthenticatedSuperAdminIndexRoute,
 }
@@ -360,17 +423,8 @@ const rootRouteChildren: RootRouteChildren = {
   AuthenticatedRoute: AuthenticatedRouteWithChildren,
   LoginRoute: LoginRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ReviewTokenRoute: ReviewTokenRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
