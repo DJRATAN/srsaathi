@@ -273,14 +273,147 @@ export type Database = {
           },
         ]
       }
+      selection_history: {
+        Row: {
+          actor_label: string | null
+          changed_by: string | null
+          created_at: string
+          from_category: Database["public"]["Enums"]["media_category"] | null
+          id: string
+          media_id: string
+          owner_id: string
+          project_id: string
+          source: Database["public"]["Enums"]["change_source"]
+          to_category: Database["public"]["Enums"]["media_category"] | null
+        }
+        Insert: {
+          actor_label?: string | null
+          changed_by?: string | null
+          created_at?: string
+          from_category?: Database["public"]["Enums"]["media_category"] | null
+          id?: string
+          media_id: string
+          owner_id: string
+          project_id: string
+          source?: Database["public"]["Enums"]["change_source"]
+          to_category?: Database["public"]["Enums"]["media_category"] | null
+        }
+        Update: {
+          actor_label?: string | null
+          changed_by?: string | null
+          created_at?: string
+          from_category?: Database["public"]["Enums"]["media_category"] | null
+          id?: string
+          media_id?: string
+          owner_id?: string
+          project_id?: string
+          source?: Database["public"]["Enums"]["change_source"]
+          to_category?: Database["public"]["Enums"]["media_category"] | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "selection_history_media_id_fkey"
+            columns: ["media_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "selection_history_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      share_tokens: {
+        Row: {
+          can_categorize: boolean
+          created_at: string
+          expires_at: string | null
+          id: string
+          owner_id: string
+          project_id: string
+          revoked: boolean
+          token: string
+        }
+        Insert: {
+          can_categorize?: boolean
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          owner_id: string
+          project_id: string
+          revoked?: boolean
+          token?: string
+        }
+        Update: {
+          can_categorize?: boolean
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          owner_id?: string
+          project_id?: string
+          revoked?: boolean
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "share_tokens_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      get_share_project: {
+        Args: { _token: string }
+        Returns: {
+          can_categorize: boolean
+          client_name: string
+          project_id: string
+          project_name: string
+          shoot_date: string
+        }[]
+      }
+      list_share_media: {
+        Args: { _token: string }
+        Returns: {
+          category: Database["public"]["Enums"]["media_category"]
+          created_at: string
+          file_name: string
+          id: string
+          mime_type: string
+          size_bytes: number
+          storage_path: string
+        }[]
+      }
+      revert_media_category: {
+        Args: { _history_id: string }
+        Returns: Database["public"]["Enums"]["media_category"]
+      }
+      set_share_media_category: {
+        Args: {
+          _category: Database["public"]["Enums"]["media_category"]
+          _media_id: string
+          _token: string
+        }
+        Returns: undefined
+      }
+      share_signed_path: {
+        Args: { _media_id: string; _token: string }
+        Returns: string
+      }
     }
     Enums: {
+      change_source: "owner" | "client" | "system"
       media_category:
         | "final"
         | "must_edit"
@@ -416,6 +549,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      change_source: ["owner", "client", "system"],
       media_category: [
         "final",
         "must_edit",
