@@ -24,6 +24,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import { toast } from "sonner";
+import { PermissionGuard } from "@/components/auth/PermissionGuard";
 
 export const Route = createFileRoute("/_authenticated/workspace/$projectId")({
   head: () => ({
@@ -261,42 +262,57 @@ function Workspace() {
                 active={filter === "all"} 
                 onClick={() => setFilter("all")}
               />
-              <Folder 
-                name="Unsorted" 
-                count={assets.length - labeled} 
-                active={filter === "unsorted"}
-                onClick={() => setFilter("unsorted")}
-                muted 
-              />
-              {CATEGORY_VALUES.map((c) => (
+              <PermissionGuard allowedRoles={["super_admin", "client"]}>
                 <Folder 
-                  key={c} 
-                  name={CATEGORY_META[c].label} 
-                  count={counts[c]} 
-                  active={filter === c}
-                  onClick={() => setFilter(c)}
-                  accent={CATEGORY_META[c].cls.split(" ").find((s) => s.startsWith("text-"))} 
+                  name="Unsorted" 
+                  count={assets.length - labeled} 
+                  active={filter === "unsorted"}
+                  onClick={() => setFilter("unsorted")}
+                  muted 
                 />
-              ))}
+              </PermissionGuard>
+              {CATEGORY_VALUES.map((c) => {
+                const folderNode = (
+                  <Folder 
+                    key={c} 
+                    name={CATEGORY_META[c].label} 
+                    count={counts[c]} 
+                    active={filter === c}
+                    onClick={() => setFilter(c)}
+                    accent={CATEGORY_META[c].cls.split(" ").find((s) => s.startsWith("text-"))} 
+                  />
+                );
+                
+                if (c === "reject") {
+                  return (
+                    <PermissionGuard key={c} allowedRoles={["super_admin", "client"]}>
+                      {folderNode}
+                    </PermissionGuard>
+                  );
+                }
+                return folderNode;
+              })}
             </div>
           </div>
         </div>
 
           <div className="p-4 space-y-3 border-t border-border">
-            <button
-              onClick={handleDownloadAll}
-              disabled={isDownloading || assets.length === 0}
-              className="w-full flex items-center justify-center gap-2 bg-panel border border-border text-foreground py-2.5 rounded-lg text-sm font-medium hover:bg-panel-elevated transition disabled:opacity-50"
-            >
-              <Sparkles className={`size-4 ${isDownloading ? "animate-spin" : ""}`} />
-              {isDownloading ? "Zipping..." : "Download as ZIP All"}
-            </button>
-            <Link
-              to="/upload"
-              className="block w-full text-center bg-accent text-accent-foreground py-2.5 rounded-lg text-sm font-medium shadow-glow-accent hover:opacity-90 transition"
-            >
-              Add more files
-            </Link>
+            <PermissionGuard allowedRoles={["super_admin", "company_admin", "staff"]}>
+              <button
+                onClick={handleDownloadAll}
+                disabled={isDownloading || assets.length === 0}
+                className="w-full flex items-center justify-center gap-2 bg-panel border border-border text-foreground py-2.5 rounded-lg text-sm font-medium hover:bg-panel-elevated transition disabled:opacity-50"
+              >
+                <Sparkles className={`size-4 ${isDownloading ? "animate-spin" : ""}`} />
+                {isDownloading ? "Zipping..." : "Download as ZIP All"}
+              </button>
+              <Link
+                to="/upload"
+                className="block w-full text-center bg-accent text-accent-foreground py-2.5 rounded-lg text-sm font-medium shadow-glow-accent hover:opacity-90 transition"
+              >
+                Add more files
+              </Link>
+            </PermissionGuard>
           </div>
       </aside>
 
@@ -371,47 +387,52 @@ function Workspace() {
         {/* Action bar */}
         {filteredAssets.length > 0 && (
           <div className="border-t border-border bg-panel">
-            <div className="px-6 py-4 flex items-center gap-6">
-              <div className="hidden xl:flex flex-col gap-1.5">
-                <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
-                  Shortcuts
-                </span>
-                <div className="flex gap-2">
-                  <kbd className="bg-background border border-border px-1.5 py-0.5 rounded text-[10px] font-mono text-accent">←</kbd>
-                  <kbd className="bg-background border border-border px-1.5 py-0.5 rounded text-[10px] font-mono text-accent">→</kbd>
+            <PermissionGuard 
+              allowedRoles={["super_admin", "client"]}
+              fallback={null}
+            >
+              <div className="px-6 py-4 flex items-center gap-6">
+                <div className="hidden xl:flex flex-col gap-1.5">
+                  <span className="text-[10px] uppercase tracking-widest font-bold text-muted-foreground">
+                    Shortcuts
+                  </span>
+                  <div className="flex gap-2">
+                    <kbd className="bg-background border border-border px-1.5 py-0.5 rounded text-[10px] font-mono text-accent">←</kbd>
+                    <kbd className="bg-background border border-border px-1.5 py-0.5 rounded text-[10px] font-mono text-accent">→</kbd>
+                  </div>
                 </div>
-              </div>
 
-              <div className="flex-1 flex items-center justify-center gap-2 flex-wrap">
-                {CATEGORY_VALUES.map((c) => {
-                  const meta = CATEGORY_META[c];
-                  const Icon = ICONS[c];
-                  return (
-                    <button
-                      key={c}
-                      onClick={() => setCategory(c)}
-                      className={`h-12 px-4 rounded-xl border flex items-center gap-2.5 transition hover:scale-[1.02] ${meta.cls}`}
-                    >
-                      <kbd className="bg-background/40 px-1.5 py-0.5 rounded text-[10px] font-mono">
-                        {meta.shortKey}
-                      </kbd>
-                      <Icon className="size-3.5" />
-                      <span className="text-xs font-bold uppercase tracking-tight">{meta.label}</span>
-                    </button>
-                  );
-                })}
-              </div>
+                <div className="flex-1 flex items-center justify-center gap-2 flex-wrap">
+                  {CATEGORY_VALUES.map((c) => {
+                    const meta = CATEGORY_META[c];
+                    const Icon = ICONS[c];
+                    return (
+                      <button
+                        key={c}
+                        onClick={() => setCategory(c)}
+                        className={`h-12 px-4 rounded-xl border flex items-center gap-2.5 transition hover:scale-[1.02] ${meta.cls}`}
+                      >
+                        <kbd className="bg-background/40 px-1.5 py-0.5 rounded text-[10px] font-mono">
+                          {meta.shortKey}
+                        </kbd>
+                        <Icon className="size-3.5" />
+                        <span className="text-xs font-bold uppercase tracking-tight">{meta.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
 
-              <div className="w-44 shrink-0">
-                <div className="flex justify-between text-[10px] font-bold text-muted-foreground mb-1.5 uppercase tracking-widest">
-                  <span>Progress</span>
-                  <span className="font-mono text-foreground">{progress}%</span>
-                </div>
-                <div className="h-1.5 w-full bg-background rounded-full overflow-hidden">
-                  <div className="h-full bg-accent transition-all duration-300" style={{ width: `${progress}%` }} />
+                <div className="w-44 shrink-0">
+                  <div className="flex justify-between text-[10px] font-bold text-muted-foreground mb-1.5 uppercase tracking-widest">
+                    <span>Progress</span>
+                    <span className="font-mono text-foreground">{progress}%</span>
+                  </div>
+                  <div className="h-1.5 w-full bg-background rounded-full overflow-hidden">
+                    <div className="h-full bg-accent transition-all duration-300" style={{ width: `${progress}%` }} />
+                  </div>
                 </div>
               </div>
-            </div>
+            </PermissionGuard>
 
             {/* Filmstrip */}
             <div className="border-t border-border px-6 py-3 flex gap-2 overflow-x-auto scrollbar-hide">

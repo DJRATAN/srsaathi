@@ -14,9 +14,244 @@ export type Database = {
   }
   public: {
     Tables: {
+      companies: {
+        Row: {
+          id: string
+          name: string
+          slug: string | null
+          company_type: string | null
+          branding: Json | null
+          created_at: string
+          status: string | null
+          subscription_plan: string | null
+          owner_name: string | null
+          email: string | null
+          phone: string | null
+          address: string | null
+          theme_color: string | null
+          logo_url: string | null
+        }
+        Insert: {
+          id?: string
+          name: string
+          slug?: string | null
+          company_type?: string | null
+          branding?: Json | null
+          created_at?: string
+          status?: string | null
+          subscription_plan?: string | null
+          owner_name?: string | null
+          email?: string | null
+          phone?: string | null
+          address?: string | null
+          theme_color?: string | null
+          logo_url?: string | null
+        }
+        Update: {
+          id?: string
+          name?: string
+          slug?: string | null
+          company_type?: string | null
+          branding?: Json | null
+          created_at?: string
+          status?: string | null
+          subscription_plan?: string | null
+          owner_name?: string | null
+          email?: string | null
+          phone?: string | null
+          address?: string | null
+          theme_color?: string | null
+          logo_url?: string | null
+        }
+        Relationships: []
+      }
+      company_announcements: {
+        Row: {
+          id: string
+          company_id: string
+          author_id: string
+          title: string
+          content: string
+          is_pinned: boolean | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          company_id: string
+          author_id: string
+          title: string
+          content: string
+          is_pinned?: boolean | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          company_id?: string
+          author_id?: string
+          title?: string
+          content?: string
+          is_pinned?: boolean | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "company_announcements_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "company_announcements_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      departments: {
+        Row: {
+          id: string
+          company_id: string
+          name: string
+          manager_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          company_id: string
+          name: string
+          manager_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          company_id?: string
+          name?: string
+          manager_id?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "departments_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "departments_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      requests: {
+        Row: {
+          id: string
+          company_id: string
+          user_id: string
+          type: string
+          status: string
+          manager_id: string | null
+          description: string | null
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          company_id: string
+          user_id: string
+          type: string
+          status?: string
+          manager_id?: string | null
+          description?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          company_id?: string
+          user_id?: string
+          type?: string
+          status?: string
+          manager_id?: string | null
+          description?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "requests_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requests_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "requests_manager_id_fkey"
+            columns: ["manager_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      subscriptions: {
+        Row: {
+          id: string
+          company_id: string
+          stripe_customer_id: string | null
+          stripe_subscription_id: string | null
+          plan: string
+          status: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          company_id: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          plan?: string
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          company_id?: string
+          stripe_customer_id?: string | null
+          stripe_subscription_id?: string | null
+          plan?: string
+          status?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "subscriptions_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       media_assets: {
         Row: {
           category: Database["public"]["Enums"]["media_category"] | null
+          company_id: string | null
           created_at: string
           file_name: string
           height: number | null
@@ -31,6 +266,7 @@ export type Database = {
         }
         Insert: {
           category?: Database["public"]["Enums"]["media_category"] | null
+          company_id?: string | null
           created_at?: string
           file_name: string
           height?: number | null
@@ -45,6 +281,7 @@ export type Database = {
         }
         Update: {
           category?: Database["public"]["Enums"]["media_category"] | null
+          company_id?: string | null
           created_at?: string
           file_name?: string
           height?: number | null
@@ -59,6 +296,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "media_assets_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "media_assets_project_id_fkey"
             columns: ["project_id"]
             isOneToOne: false
@@ -67,30 +311,111 @@ export type Database = {
           },
         ]
       }
+      media_likes: {
+        Row: {
+          id: string
+          user_id: string | null
+          media_id: string | null
+          created_at: string
+        }
+        Insert: {
+          id?: string
+          user_id?: string | null
+          media_id?: string | null
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string | null
+          media_id?: string | null
+          created_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "media_likes_media_id_fkey"
+            columns: ["media_id"]
+            isOneToOne: false
+            referencedRelation: "media_assets"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_likes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
+          company_id: string | null
           created_at: string
           display_name: string | null
           email: string | null
           id: string
+          role: Database["public"]["Enums"]["user_role"]
         }
         Insert: {
+          company_id?: string | null
           created_at?: string
           display_name?: string | null
           email?: string | null
           id: string
+          role?: Database["public"]["Enums"]["user_role"]
         }
         Update: {
+          company_id?: string | null
           created_at?: string
           display_name?: string | null
           email?: string | null
           id?: string
+          role?: Database["public"]["Enums"]["user_role"]
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      project_users: {
+        Row: {
+          project_id: string
+          user_id: string
+        }
+        Insert: {
+          project_id: string
+          user_id: string
+        }
+        Update: {
+          project_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_users_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_users_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       projects: {
         Row: {
           client_name: string | null
+          company_id: string | null
           cover_path: string | null
           created_at: string
           id: string
@@ -101,6 +426,7 @@ export type Database = {
         }
         Insert: {
           client_name?: string | null
+          company_id?: string | null
           cover_path?: string | null
           created_at?: string
           id?: string
@@ -111,6 +437,7 @@ export type Database = {
         }
         Update: {
           client_name?: string | null
+          company_id?: string | null
           cover_path?: string | null
           created_at?: string
           id?: string
@@ -119,7 +446,15 @@ export type Database = {
           shoot_date?: string | null
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "projects_company_id_fkey"
+            columns: ["company_id"]
+            isOneToOne: false
+            referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
@@ -136,6 +471,7 @@ export type Database = {
         | "reject"
         | "reel"
         | "album"
+      user_role: "super_admin" | "company_admin" | "staff" | "employee" | "client"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -271,6 +607,7 @@ export const Constants = {
         "reel",
         "album",
       ],
+      user_role: ["super_admin", "company_admin", "staff", "employee", "client"],
     },
   },
 } as const

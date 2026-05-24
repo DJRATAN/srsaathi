@@ -42,6 +42,9 @@
 
   --shadow-glow-accent: 0 0 30px -8px color-mix(in oklab, var(--accent) 60%, transparent);
   --shadow-elevated: 0 20px 60px -20px oklch(0 0 0 / 0.6);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
 }
 
 :root {

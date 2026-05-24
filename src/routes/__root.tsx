@@ -55,10 +55,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Atelier — Wedding Media Selection" },
-      { name: "description", content: "Premium media selection workspace for wedding photographers and studios. Sort thousands of raw photos in minutes." },
-      { property: "og:title", content: "Atelier — Wedding Media Selection" },
-      { property: "og:description", content: "Premium media selection workspace for wedding photographers and studios." },
+      { title: "TenantHub — Multi-Tenant B2B SaaS" },
+      { name: "description", content: "Enterprise multi-tenant SaaS platform with role-based access control for organizations, managers, and employees." },
+      { property: "og:title", content: "TenantHub — Multi-Tenant B2B SaaS" },
+      { property: "og:description", content: "Enterprise multi-tenant SaaS platform with RBAC." },
       { property: "og:type", content: "website" },
     ],
     links: [
