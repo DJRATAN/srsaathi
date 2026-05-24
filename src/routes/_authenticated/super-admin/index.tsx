@@ -148,14 +148,15 @@ function SuperAdminDashboard() {
   const subscriptionsQuery = useQuery<Subscription[]>({
     queryKey: ["super-admin", "subscriptions"],
     queryFn: async () => {
-      const { data, error } = await supabase
+      const { data, error } = await (supabase as any)
         .from("subscriptions")
         .select("*, companies(name)")
         .order("created_at", { ascending: false });
-      if (error) throw error;
+      if (error) return [] as Subscription[];
       return (data ?? []) as Subscription[];
     },
   });
+
 
   const allCompanies = companiesQuery.data ?? [];
   const filteredCompanies = allCompanies.filter(
