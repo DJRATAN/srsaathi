@@ -368,8 +368,9 @@ function Workspace() {
             >
               <Share2 className="size-3.5" /> Share
             </button>
-
+          </div>
         </header>
+
 
         {/* Preview */}
         <div className="flex-1 p-6 flex items-center justify-center overflow-hidden relative">
