@@ -243,6 +243,8 @@ function Workspace() {
 
   return (
     <div className="flex h-full">
+      <ShareDialog projectId={projectId} open={showShare} onClose={() => setShowShare(false)} />
+
       {/* Sidebar */}
       <aside className="w-64 shrink-0 border-r border-border bg-sidebar flex flex-col">
         <div className="p-5 border-b border-border">
