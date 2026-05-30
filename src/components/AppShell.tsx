@@ -14,12 +14,19 @@ type NavItem = {
 };
 
 function getSidebarNav(role: string | null): { items: NavItem[]; label: string } {
+  const mediaItems: NavItem[] = [
+    { to: "/projects", icon: FolderOpen, label: "Projects", sub: "Media Workspace" },
+    { to: "/upload", icon: Upload, label: "Upload", sub: "New shoot" },
+    { to: "/import", icon: FileText, label: "Bulk Import", sub: "CSV mapping" },
+  ];
+
   switch (role) {
     case "super_admin":
       return {
         label: "Platform Control",
         items: [
           { to: "/super-admin", icon: Shield, label: "Tenants", sub: "Organizations" },
+          ...mediaItems,
         ],
       };
     case "company_admin":
@@ -30,6 +37,7 @@ function getSidebarNav(role: string | null): { items: NavItem[]; label: string }
           { to: "/admin/users", icon: Users, label: "Users", sub: "Team Members" },
           { to: "/admin/departments", icon: FolderTree, label: "Departments", sub: "Structure" },
           { to: "/manager", icon: CheckSquare, label: "Approvals", sub: "Requests" },
+          ...mediaItems,
         ],
       };
     case "staff":
@@ -37,16 +45,16 @@ function getSidebarNav(role: string | null): { items: NavItem[]; label: string }
         label: "Management",
         items: [
           { to: "/manager", icon: LayoutDashboard, label: "Dashboard", sub: "Overview" },
-          { to: "/upload", icon: Upload, label: "Upload", sub: "New shoot" },
-          { to: "/import", icon: FileText, label: "Bulk Import", sub: "CSV mapping" },
+          ...mediaItems,
         ],
       };
 
-    default: // employee
+    default: // employee / client
       return {
         label: "My Workspace",
         items: [
           { to: "/employee", icon: Home, label: "Dashboard", sub: "My Overview" },
+          { to: "/projects", icon: FolderOpen, label: "Projects", sub: "Review Media" },
           { to: "/employee/requests", icon: FileText, label: "Requests", sub: "Leave & Expenses" },
           { to: "/employee/calendar", icon: Calendar, label: "Calendar", sub: "Events & Schedule" },
         ],
