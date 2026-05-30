@@ -15,6 +15,7 @@ import { Route as AuthenticatedRouteImport } from './routes/_authenticated'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as ReviewTokenRouteImport } from './routes/review.$token'
 import { Route as AuthenticatedUploadRouteImport } from './routes/_authenticated/upload'
+import { Route as AuthenticatedProjectsRouteImport } from './routes/_authenticated/projects'
 import { Route as AuthenticatedManagerRouteImport } from './routes/_authenticated/manager'
 import { Route as AuthenticatedImportRouteImport } from './routes/_authenticated/import'
 import { Route as AuthenticatedEmployeeRouteImport } from './routes/_authenticated/employee'
@@ -54,6 +55,11 @@ const ReviewTokenRoute = ReviewTokenRouteImport.update({
 const AuthenticatedUploadRoute = AuthenticatedUploadRouteImport.update({
   id: '/upload',
   path: '/upload',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedProjectsRoute = AuthenticatedProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
 const AuthenticatedManagerRoute = AuthenticatedManagerRouteImport.update({
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/employee': typeof AuthenticatedEmployeeRouteWithChildren
   '/import': typeof AuthenticatedImportRoute
   '/manager': typeof AuthenticatedManagerRoute
+  '/projects': typeof AuthenticatedProjectsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/review/$token': typeof ReviewTokenRoute
   '/admin/departments': typeof AuthenticatedAdminDepartmentsRoute
@@ -143,6 +150,7 @@ export interface FileRoutesByTo {
   '/employee': typeof AuthenticatedEmployeeRouteWithChildren
   '/import': typeof AuthenticatedImportRoute
   '/manager': typeof AuthenticatedManagerRoute
+  '/projects': typeof AuthenticatedProjectsRoute
   '/upload': typeof AuthenticatedUploadRoute
   '/review/$token': typeof ReviewTokenRoute
   '/': typeof AuthenticatedIndexRoute
@@ -163,6 +171,7 @@ export interface FileRoutesById {
   '/_authenticated/employee': typeof AuthenticatedEmployeeRouteWithChildren
   '/_authenticated/import': typeof AuthenticatedImportRoute
   '/_authenticated/manager': typeof AuthenticatedManagerRoute
+  '/_authenticated/projects': typeof AuthenticatedProjectsRoute
   '/_authenticated/upload': typeof AuthenticatedUploadRoute
   '/review/$token': typeof ReviewTokenRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
@@ -184,6 +193,7 @@ export interface FileRouteTypes {
     | '/employee'
     | '/import'
     | '/manager'
+    | '/projects'
     | '/upload'
     | '/review/$token'
     | '/admin/departments'
@@ -201,6 +211,7 @@ export interface FileRouteTypes {
     | '/employee'
     | '/import'
     | '/manager'
+    | '/projects'
     | '/upload'
     | '/review/$token'
     | '/'
@@ -220,6 +231,7 @@ export interface FileRouteTypes {
     | '/_authenticated/employee'
     | '/_authenticated/import'
     | '/_authenticated/manager'
+    | '/_authenticated/projects'
     | '/_authenticated/upload'
     | '/review/$token'
     | '/_authenticated/'
@@ -281,6 +293,13 @@ declare module '@tanstack/react-router' {
       path: '/upload'
       fullPath: '/upload'
       preLoaderRoute: typeof AuthenticatedUploadRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/projects': {
+      id: '/_authenticated/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof AuthenticatedProjectsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/manager': {
@@ -396,6 +415,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedEmployeeRoute: typeof AuthenticatedEmployeeRouteWithChildren
   AuthenticatedImportRoute: typeof AuthenticatedImportRoute
   AuthenticatedManagerRoute: typeof AuthenticatedManagerRoute
+  AuthenticatedProjectsRoute: typeof AuthenticatedProjectsRoute
   AuthenticatedUploadRoute: typeof AuthenticatedUploadRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedExportProjectIdRoute: typeof AuthenticatedExportProjectIdRoute
@@ -408,6 +428,7 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedEmployeeRoute: AuthenticatedEmployeeRouteWithChildren,
   AuthenticatedImportRoute: AuthenticatedImportRoute,
   AuthenticatedManagerRoute: AuthenticatedManagerRoute,
+  AuthenticatedProjectsRoute: AuthenticatedProjectsRoute,
   AuthenticatedUploadRoute: AuthenticatedUploadRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedExportProjectIdRoute: AuthenticatedExportProjectIdRoute,
@@ -428,3 +449,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
