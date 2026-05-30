@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      audit_logs: {
+        Row: {
+          action: string
+          created_at: string
+          entity_id: string | null
+          entity_type: string
+          id: string
+          metadata: Json | null
+          tenant_id: string
+          user_id: string | null
+        }
+        Insert: {
+          action: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type: string
+          id?: string
+          metadata?: Json | null
+          tenant_id: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string
+          created_at?: string
+          entity_id?: string | null
+          entity_type?: string
+          id?: string
+          metadata?: Json | null
+          tenant_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "audit_logs_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       companies: {
         Row: {
           address: string | null
@@ -79,6 +120,7 @@ export type Database = {
           size_bytes: number | null
           sort_order: number
           storage_path: string
+          tenant_id: string | null
           width: number | null
         }
         Insert: {
@@ -94,6 +136,7 @@ export type Database = {
           size_bytes?: number | null
           sort_order?: number
           storage_path: string
+          tenant_id?: string | null
           width?: number | null
         }
         Update: {
@@ -109,6 +152,7 @@ export type Database = {
           size_bytes?: number | null
           sort_order?: number
           storage_path?: string
+          tenant_id?: string | null
           width?: number | null
         }
         Relationships: [
@@ -124,6 +168,13 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "media_assets_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
             referencedColumns: ["id"]
           },
         ]
@@ -164,30 +215,57 @@ export type Database = {
           },
         ]
       }
+      permissions: {
+        Row: {
+          description: string | null
+          id: string
+          name: string
+        }
+        Insert: {
+          description?: string | null
+          id?: string
+          name: string
+        }
+        Update: {
+          description?: string | null
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
+          avatar_url: string | null
           company_id: string | null
           created_at: string
           display_name: string | null
           email: string | null
           id: string
+          is_super_admin: boolean
           role: Database["public"]["Enums"]["user_role"]
+          timezone: string | null
         }
         Insert: {
+          avatar_url?: string | null
           company_id?: string | null
           created_at?: string
           display_name?: string | null
           email?: string | null
           id: string
+          is_super_admin?: boolean
           role?: Database["public"]["Enums"]["user_role"]
+          timezone?: string | null
         }
         Update: {
+          avatar_url?: string | null
           company_id?: string | null
           created_at?: string
           display_name?: string | null
           email?: string | null
           id?: string
+          is_super_admin?: boolean
           role?: Database["public"]["Enums"]["user_role"]
+          timezone?: string | null
         }
         Relationships: [
           {
@@ -231,6 +309,7 @@ export type Database = {
       }
       projects: {
         Row: {
+          assigned_client_id: string | null
           client_name: string | null
           company_id: string | null
           cover_path: string | null
@@ -239,9 +318,11 @@ export type Database = {
           name: string
           owner_id: string
           shoot_date: string | null
+          tenant_id: string | null
           updated_at: string
         }
         Insert: {
+          assigned_client_id?: string | null
           client_name?: string | null
           company_id?: string | null
           cover_path?: string | null
@@ -250,9 +331,11 @@ export type Database = {
           name: string
           owner_id: string
           shoot_date?: string | null
+          tenant_id?: string | null
           updated_at?: string
         }
         Update: {
+          assigned_client_id?: string | null
           client_name?: string | null
           company_id?: string | null
           cover_path?: string | null
@@ -261,6 +344,7 @@ export type Database = {
           name?: string
           owner_id?: string
           shoot_date?: string | null
+          tenant_id?: string | null
           updated_at?: string
         }
         Relationships: [
@@ -269,6 +353,43 @@ export type Database = {
             columns: ["company_id"]
             isOneToOne: false
             referencedRelation: "companies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "projects_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      role_permissions: {
+        Row: {
+          permission_id: string
+          role_id: string
+        }
+        Insert: {
+          permission_id: string
+          role_id: string
+        }
+        Update: {
+          permission_id?: string
+          role_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_permissions_permission_id_fkey"
+            columns: ["permission_id"]
+            isOneToOne: false
+            referencedRelation: "permissions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "role_permissions_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_roles"
             referencedColumns: ["id"]
           },
         ]
@@ -368,6 +489,155 @@ export type Database = {
           },
         ]
       }
+      tenant_members: {
+        Row: {
+          created_at: string
+          id: string
+          invited_email: string | null
+          role_id: string
+          status: string
+          tenant_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          invited_email?: string | null
+          role_id: string
+          status?: string
+          tenant_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          invited_email?: string | null
+          role_id?: string
+          status?: string
+          tenant_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_members_role_id_fkey"
+            columns: ["role_id"]
+            isOneToOne: false
+            referencedRelation: "tenant_roles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "tenant_members_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenant_roles: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          is_system: boolean
+          name: string
+          tenant_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_system?: boolean
+          name: string
+          tenant_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_system?: boolean
+          name?: string
+          tenant_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tenant_roles_tenant_id_fkey"
+            columns: ["tenant_id"]
+            isOneToOne: false
+            referencedRelation: "tenants"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      tenants: {
+        Row: {
+          address: string | null
+          admin_email: string | null
+          admin_name: string | null
+          color_theme: string | null
+          contact_email: string | null
+          contact_phone: string | null
+          created_at: string
+          created_by: string | null
+          domain: string | null
+          employee_id_prefix: string | null
+          id: string
+          is_suspended: boolean
+          login_method: string | null
+          logo_url: string | null
+          name: string
+          slug: string
+          stripe_customer_id: string | null
+          subscription_tier: string
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          admin_email?: string | null
+          admin_name?: string | null
+          color_theme?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          domain?: string | null
+          employee_id_prefix?: string | null
+          id?: string
+          is_suspended?: boolean
+          login_method?: string | null
+          logo_url?: string | null
+          name: string
+          slug: string
+          stripe_customer_id?: string | null
+          subscription_tier?: string
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          admin_email?: string | null
+          admin_name?: string | null
+          color_theme?: string | null
+          contact_email?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          created_by?: string | null
+          domain?: string | null
+          employee_id_prefix?: string | null
+          id?: string
+          is_suspended?: boolean
+          login_method?: string | null
+          logo_url?: string | null
+          name?: string
+          slug?: string
+          stripe_customer_id?: string | null
+          subscription_tier?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -383,6 +653,15 @@ export type Database = {
           shoot_date: string
         }[]
       }
+      get_tenant_role: { Args: { checking_tenant_id: string }; Returns: string }
+      is_tenant_admin: {
+        Args: { checking_tenant_id: string }
+        Returns: boolean
+      }
+      is_tenant_member: {
+        Args: { checking_tenant_id: string }
+        Returns: boolean
+      }
       list_share_media: {
         Args: { _token: string }
         Returns: {
@@ -394,6 +673,29 @@ export type Database = {
           size_bytes: number
           storage_path: string
         }[]
+      }
+      provision_company: {
+        Args: {
+          p_address: string
+          p_admin_email: string
+          p_admin_name: string
+          p_admin_password: string
+          p_email: string
+          p_name: string
+          p_phone: string
+          p_slug: string
+          p_theme_color: string
+        }
+        Returns: Json
+      }
+      provision_or_reset_tenant_member: {
+        Args: {
+          target_email: string
+          target_password: string
+          target_role_id: string
+          target_tenant_id: string
+        }
+        Returns: Json
       }
       revert_media_category: {
         Args: { _history_id: string }
@@ -421,7 +723,12 @@ export type Database = {
         | "reject"
         | "reel"
         | "album"
-      user_role: "super_admin" | "company_admin" | "staff" | "client"
+      user_role:
+        | "super_admin"
+        | "company_admin"
+        | "staff"
+        | "client"
+        | "employee"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -558,7 +865,13 @@ export const Constants = {
         "reel",
         "album",
       ],
-      user_role: ["super_admin", "company_admin", "staff", "client"],
+      user_role: [
+        "super_admin",
+        "company_admin",
+        "staff",
+        "client",
+        "employee",
+      ],
     },
   },
 } as const
