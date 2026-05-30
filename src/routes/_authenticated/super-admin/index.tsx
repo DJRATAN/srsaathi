@@ -182,7 +182,8 @@ function SuperAdminDashboard() {
         p_admin_password: payload.admin_password,
       });
       if (error) throw error;
-      if (data?.error) throw new Error(data.error);
+      const d = data as any;
+      if (d?.error) throw new Error(d.error);
       return data;
     },
     onSuccess: () => {
