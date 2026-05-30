@@ -1,7 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
   LayoutDashboard, Upload, Sparkles, LogOut, Shield, Settings,
-  Users, FolderTree, CheckSquare, BarChart2, Bell, 
+  Users, FolderTree, CheckSquare, BarChart2, Bell, FolderOpen,
   FileText, Calendar, Home, ChevronDown, Building2
 } from "lucide-react";
 import { useAuth } from "@/hooks/useAuth";
