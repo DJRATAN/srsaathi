@@ -1,13 +1,15 @@
 // @ts-nocheck
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, Outlet, useLocation } from "@tanstack/react-router";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
+import { CreateProjectEventModal } from "@/components/projects/CreateProjectEventModal";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import {
   Building2, Users, FolderTree, ShieldAlert,
-  Plus, Edit3, Trash2, X, Check, MoreVertical,
-  Mail, Shield, UserCheck, UserX, RefreshCw, Search, CreditCard
+  Plus, Edit3, Trash2, X, Check,
+  Mail, Shield, UserCheck, RefreshCw, Search, CreditCard,
+  FolderOpen, Images, ArrowRight, Sparkles, BookOpen
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -15,7 +17,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/admin")({
   head: () => ({
     meta: [
-      { title: "Organization Admin — TenantHub" },
+      { title: "Organization Admin — SRsaathi" },
       { name: "description", content: "Manage your organization, users, and departments." },
     ],
   }),
@@ -43,7 +45,14 @@ function AdminDashboardWrapper() {
 
 function AdminDashboard() {
   const { companyId } = useAuth();
-  const [activeTab, setActiveTab] = useState<"overview" | "users" | "departments">("overview");
+  const [showCreateEvent, setShowCreateEvent] = useState(false);
+  const location = useLocation();
+  const path = location.pathname;
+  const activeTab = path.startsWith("/admin/users")
+    ? "users"
+    : path.startsWith("/admin/departments")
+      ? "departments"
+      : "overview";
 
   const orgQuery = useQuery({
     queryKey: ["admin", "org", companyId],
@@ -87,9 +96,57 @@ function AdminDashboard() {
     enabled: !!companyId,
   });
 
+  const studioProjectsQuery = useQuery({
+    queryKey: ["admin", "studio-projects", companyId],
+    queryFn: async () => {
+      const { data: projs, error } = await supabase
+        .from("projects")
+        .select("id, name, client_name, shoot_date, target_photos_no, created_at")
+        .eq("company_id", companyId)
+        .order("created_at", { ascending: false })
+        .limit(12);
+      if (error) throw error;
+      const list = projs ?? [];
+      if (list.length === 0) return { projects: [], selectedCount: 0, totalPhotos: 0 };
+
+      const pids = list.map((p: any) => p.id);
+      const { data: assets } = await supabase
+        .from("media_assets")
+        .select("project_id, category")
+        .in("project_id", pids);
+
+      const perProject: Record<string, { total: number; selected: number; final: number }> = {};
+      let selectedCount = 0;
+      let totalPhotos = 0;
+      (assets ?? []).forEach((a: any) => {
+        totalPhotos++;
+        const bucket = (perProject[a.project_id] ??= { total: 0, selected: 0, final: 0 });
+        bucket.total++;
+        if (a.category && a.category !== "reject") {
+          bucket.selected++;
+          selectedCount++;
+        }
+        if (a.category === "final") bucket.final++;
+      });
+
+      return {
+        projects: list.map((p: any) => ({
+          ...p,
+          totalPhotos: perProject[p.id]?.total ?? 0,
+          selectedPhotos: perProject[p.id]?.selected ?? 0,
+          finalPhotos: perProject[p.id]?.final ?? 0,
+        })),
+        selectedCount,
+        totalPhotos,
+      };
+    },
+    enabled: !!companyId,
+  });
+
   const org = orgQuery.data;
   const users = usersQuery.data ?? [];
   const departments = departmentsQuery.data ?? [];
+  const studioStats = studioProjectsQuery.data ?? { projects: [], selectedCount: 0, totalPhotos: 0 };
 
   const usersByRole = users.reduce<Record<string, number>>((acc, u) => {
     acc[u.role] = (acc[u.role] ?? 0) + 1;
@@ -97,129 +154,291 @@ function AdminDashboard() {
   }, {});
 
   const tabs = [
-    { id: "overview", label: "Overview", icon: Building2 },
-    { id: "users", label: `Users (${users.length})`, icon: Users },
-    { id: "departments", label: `Departments (${departments.length})`, icon: FolderTree },
+    { id: "overview", to: "/admin", label: "Overview", icon: Building2 },
+    { id: "users", to: "/admin/users", label: `Users (${users.length})`, icon: Users },
+    { id: "departments", to: "/admin/departments", label: `Departments (${departments.length})`, icon: FolderTree },
   ] as const;
 
   return (
-    <div className="h-full overflow-y-auto">
+    <div className="h-full overflow-y-auto bg-surface">
       {/* Header */}
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-8 py-4">
-        <div className="flex items-center justify-between mb-4">
+      <div className="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-border px-6 sm:px-8 py-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <div>
-            <h1 className="text-2xl font-bold text-foreground">{org?.name ?? "Organization"}</h1>
+            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-brand-primary mb-1">
+              STUDIO OVERVIEW · {org?.name ?? "STUDIO PRO"}
+            </p>
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              Your creative workspace.
+            </h1>
             <p className="text-sm text-muted-foreground mt-0.5">
+              Manage projects, selections and your photography workflow.
               {org?.subscription_plan ? (
-                <span className="inline-flex items-center gap-1.5">
+                <span className="ml-2 inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-surface border border-border text-[11px] font-semibold text-brand-primary">
                   <span className="size-1.5 rounded-full bg-emerald-500" />
-                  {org.subscription_plan} Plan · Active
+                  {org.subscription_plan} Plan
                 </span>
-              ) : "Manage your organization settings and team."}
+              ) : null}
             </p>
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => usersQuery.refetch()}
-              className="size-9 rounded-lg border border-border flex items-center justify-center text-muted-foreground hover:bg-panel transition-colors"
+              type="button"
+              onClick={() => setShowCreateEvent(true)}
+              className="inline-flex items-center gap-2 bg-gradient-brand text-white px-4 py-2.5 rounded-xl text-xs font-bold hover:opacity-95 shadow-glow-accent transition"
             >
-              <RefreshCw className={`size-4 ${usersQuery.isFetching ? "animate-spin" : ""}`} />
+              <Plus className="size-4" /> New Event &amp; Client
+            </button>
+            <button
+              onClick={() => {
+                usersQuery.refetch();
+                studioProjectsQuery.refetch();
+              }}
+              className="size-9 rounded-xl border border-border bg-white flex items-center justify-center text-muted-foreground hover:bg-surface hover:text-foreground transition-colors"
+              title="Refresh studio overview"
+            >
+              <RefreshCw className={`size-4 ${usersQuery.isFetching || studioProjectsQuery.isFetching ? "animate-spin" : ""}`} />
             </button>
           </div>
         </div>
         {/* Tabs */}
         <div className="flex gap-1">
           {tabs.map((tab) => (
-            <button
+            <Link
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              to={tab.to}
               className={`flex items-center gap-2 px-4 py-2 rounded-lg text-xs font-semibold transition-colors ${
                 activeTab === tab.id
-                  ? "bg-accent text-accent-foreground"
-                  : "text-muted-foreground hover:bg-panel hover:text-foreground"
+                  ? "bg-brand-primary text-white shadow-sm"
+                  : "text-muted-foreground hover:bg-surface hover:text-foreground"
               }`}
             >
               <tab.icon className="size-3.5" />
               {tab.label}
-            </button>
+            </Link>
           ))}
         </div>
       </div>
 
-      <div className="px-8 py-6">
-        {activeTab === "overview" && <OverviewTab org={org} usersByRole={usersByRole} deptCount={departments.length} />}
-        {activeTab === "users" && <UsersTab users={users} companyId={companyId} isLoading={usersQuery.isLoading} />}
-        {activeTab === "departments" && <DepartmentsTab departments={departments} users={users} companyId={companyId} isLoading={departmentsQuery.isLoading} />}
+      <div className="px-6 sm:px-8 py-6 max-w-7xl mx-auto">
+        {activeTab === "overview" && (
+          <OverviewTab
+            org={org}
+            usersByRole={usersByRole}
+            deptCount={departments.length}
+            studioStats={studioStats}
+            onCreateEvent={() => setShowCreateEvent(true)}
+          />
+        )}
+        {activeTab === "users" && <Outlet />}
+        {activeTab === "departments" && <Outlet />}
       </div>
+
+      <CreateProjectEventModal
+        open={showCreateEvent}
+        onClose={() => setShowCreateEvent(false)}
+        initialCompanyId={companyId}
+      />
     </div>
   );
 }
 
 /* ── Overview Tab ── */
-function OverviewTab({ org, usersByRole, deptCount }: { org: any; usersByRole: Record<string, number>; deptCount: number }) {
+function OverviewTab({
+  org,
+  usersByRole,
+  deptCount,
+  studioStats,
+  onCreateEvent,
+}: {
+  org: any;
+  usersByRole: Record<string, number>;
+  deptCount: number;
+  studioStats: { projects: any[]; selectedCount: number; totalPhotos: number };
+  onCreateEvent: () => void;
+}) {
+  const clientCount = usersByRole["client"] ?? 0;
   const stats = [
-    { label: "Administrators", value: (usersByRole["company_admin"] ?? 0), color: "bg-amber-500/10 text-amber-500", icon: Shield },
-    { label: "Managers", value: (usersByRole["staff"] ?? 0), color: "bg-blue-500/10 text-blue-400", icon: UserCheck },
-    { label: "Employees", value: (usersByRole["employee"] ?? 0) + (usersByRole["client"] ?? 0), color: "bg-emerald-500/10 text-emerald-500", icon: Users },
-    { label: "Departments", value: deptCount, color: "bg-purple-500/10 text-purple-400", icon: FolderTree },
+    {
+      label: "Active Projects",
+      sub: "Across all clients",
+      value: studioStats.projects.length.toLocaleString(),
+      color: "bg-rose-50 text-brand-primary border border-brand-primary/15",
+      icon: FolderOpen,
+    },
+    {
+      label: "Photos Selected",
+      sub: "Ready for editing",
+      value: studioStats.selectedCount.toLocaleString(),
+      color: "bg-amber-50 text-[#B7791F] border border-brand-gold/30",
+      icon: Images,
+    },
+    {
+      label: "Client Profiles",
+      sub: `${usersByRole["company_admin"] ?? 0} admin · ${usersByRole["staff"] ?? 0} manager`,
+      value: clientCount.toLocaleString(),
+      color: "bg-muted text-brand-secondary border border-brand-secondary/20",
+      icon: Users,
+    },
+    {
+      label: "Departments",
+      sub: "Studio teams",
+      value: deptCount.toLocaleString(),
+      color: "bg-emerald-50 text-emerald-700 border border-emerald-200",
+      icon: FolderTree,
+    },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+      {/* Studio KPI Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {stats.map((s) => (
-          <div key={s.label} className="bg-panel border border-border rounded-2xl p-5 hover:border-accent/30 transition-colors">
+          <div key={s.label} className="bg-white border border-border rounded-2xl p-5 shadow-xs hover:border-brand-secondary/40 transition-colors">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{s.label}</p>
-              <div className={`size-8 rounded-lg flex items-center justify-center ${s.color}`}>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">{s.label}</p>
+              <div className={`size-9 rounded-xl flex items-center justify-center ${s.color}`}>
                 <s.icon className="size-4" />
               </div>
             </div>
-            <p className="text-3xl font-bold text-foreground">{s.value}</p>
+            <p className="text-3xl font-extrabold text-foreground tabular-nums">{s.value}</p>
+            <p className="text-xs text-muted-foreground mt-1">{s.sub}</p>
           </div>
         ))}
       </div>
 
-      {org && (
-        <div className="bg-panel border border-border rounded-2xl p-6">
-          <h2 className="text-sm font-bold text-foreground mb-4">Organization Details</h2>
-          <div className="grid grid-cols-2 gap-4">
-            {[
-              { label: "Name", value: org.name },
-              { label: "Plan", value: org.subscription_plan || "Free" },
-              { label: "Status", value: org.status || "Active" },
-              { label: "Owner", value: org.owner_name || "—" },
-              { label: "Email", value: org.email || "—" },
-              { label: "Phone", value: org.phone || "—" },
-            ].map((f) => (
-              <div key={f.label} className="space-y-1">
-                <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground">{f.label}</p>
-                <p className="text-sm text-foreground font-medium">{f.value}</p>
-              </div>
-            ))}
+      {/* Wedding Collection Feature Card (Royal Burgundy Gradient + Champagne Gold) */}
+      <div className="rounded-3xl bg-gradient-dark text-white p-6 sm:p-8 border border-[#4B2639] shadow-elevated flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+        <div className="absolute -right-24 -top-24 size-72 rounded-full bg-brand-secondary/25 blur-3xl pointer-events-none" />
+        <div className="space-y-2 relative z-10 max-w-xl">
+          <div className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.2em] text-[#F4C66A]">
+            <Sparkles className="size-3.5" />
+            WEDDING COLLECTION
           </div>
-          <div className="mt-6 pt-6 border-t border-border">
-            <button
-              onClick={() => toast.info("Redirecting to Stripe Customer Portal...")}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-bold bg-accent text-accent-foreground rounded-lg hover:opacity-90 transition-opacity"
-            >
-              <CreditCard className="size-4" />
-              Manage Subscription
-            </button>
-          </div>
+          <h2 className="font-serif italic text-3xl sm:text-4xl text-white">
+            Wedding Collection
+          </h2>
+          <p className="text-sm text-white/80">
+            A beautiful space for every special moment — organize client shoots, review final picks, and publish interactive flipbooks.
+          </p>
         </div>
-      )}
+        <div className="flex flex-wrap items-center gap-3 relative z-10 shrink-0">
+          <Link
+            to="/albums"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white/10 border border-white/20 text-xs font-semibold text-white hover:bg-white/20 transition"
+          >
+            <BookOpen className="size-4 text-[#F4C66A]" />
+            Final Albums
+          </Link>
+          <Link
+            to="/projects"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-gold text-[#250A19] text-xs font-bold shadow-glow-gold hover:opacity-95 transition"
+          >
+            View collection
+            <ArrowRight className="size-4" />
+          </Link>
+        </div>
+      </div>
+
+      {/* Recent Projects & Organization Details */}
+      <div className="grid lg:grid-cols-[1.3fr_0.9fr] gap-6">
+        <div className="bg-white border border-border rounded-2xl p-6 shadow-xs space-y-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-base font-bold text-foreground">Recent projects</h2>
+              <p className="text-xs text-muted-foreground mt-0.5">Latest client shoots &amp; darkroom selections</p>
+            </div>
+            <Link to="/projects" className="text-xs font-semibold text-brand-primary hover:text-brand-secondary transition-colors">
+              All projects →
+            </Link>
+          </div>
+
+          {studioStats.projects.length === 0 ? (
+            <div className="py-10 text-center border border-dashed border-border rounded-xl bg-surface">
+              <FolderOpen className="size-8 text-muted-foreground/40 mx-auto mb-2" />
+              <p className="text-sm text-muted-foreground mb-3">No shoots created in this studio yet.</p>
+              <button
+                type="button"
+                onClick={onCreateEvent}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-brand text-white text-xs font-bold"
+              >
+                <Plus className="size-3.5" /> Create First Shoot
+              </button>
+            </div>
+          ) : (
+            <div className="divide-y divide-border">
+              {studioStats.projects.slice(0, 5).map((p: any) => (
+                <Link
+                  key={p.id}
+                  to="/workspace/$projectId"
+                  params={{ projectId: p.id }}
+                  className="py-3.5 flex items-center justify-between gap-4 hover:bg-surface/70 -mx-2 px-2 rounded-xl transition-colors group"
+                >
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <p className="text-sm font-bold text-foreground truncate group-hover:text-brand-primary transition-colors">
+                        {p.name}
+                      </p>
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10px] font-bold uppercase tracking-wider">
+                        Active
+                      </span>
+                    </div>
+                    <p className="text-xs text-muted-foreground mt-0.5 tabular-nums">
+                      {p.totalPhotos.toLocaleString()} photos · {p.finalPhotos > 0 ? `${p.finalPhotos.toLocaleString()} final selection` : `${p.selectedPhotos.toLocaleString()} sorted`}
+                      {p.client_name ? ` · ${p.client_name}` : ""}
+                    </p>
+                  </div>
+                  <ArrowRight className="size-4 text-muted-foreground group-hover:text-brand-secondary shrink-0 transition-colors" />
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {org && (
+          <div className="bg-white border border-border rounded-2xl p-6 shadow-xs flex flex-col justify-between">
+            <div>
+              <h2 className="text-base font-bold text-foreground mb-4">Organization Details</h2>
+              <div className="grid grid-cols-2 gap-4">
+                {[
+                  { label: "Name", value: org.name },
+                  { label: "Plan", value: org.subscription_plan || "Free" },
+                  { label: "Status", value: org.status || "Active" },
+                  { label: "Owner", value: org.owner_name || "—" },
+                  { label: "Email", value: org.email || "—" },
+                  { label: "Phone", value: org.phone || "—" },
+                ].map((f) => (
+                  <div key={f.label} className="space-y-1">
+                    <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{f.label}</p>
+                    <p className="text-sm text-foreground font-medium truncate">{f.value}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+            <div className="mt-6 pt-5 border-t border-border">
+              <button
+                onClick={() => toast.info("Redirecting to Stripe Customer Portal...")}
+                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-bold bg-gradient-brand text-white rounded-xl hover:opacity-95 transition-opacity shadow-glow-accent"
+              >
+                <CreditCard className="size-4" />
+                Manage Subscription
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
 /* ── Users Tab ── */
 function UsersTab({ users, companyId, isLoading }: { users: any[]; companyId: string | null; isLoading: boolean }) {
+  const { user } = useAuth();
   const qc = useQueryClient();
   const [search, setSearch] = useState("");
   const [showInvite, setShowInvite] = useState(false);
   const [inviteEmail, setInviteEmail] = useState("");
-  const [inviteRole, setInviteRole] = useState<"staff" | "employee">("employee");
+  const [inviteRole, setInviteRole] = useState<"company_admin" | "client">("client");
 
   const updateRole = useMutation({
     mutationFn: async ({ userId, newRole }: { userId: string; newRole: string }) => {
@@ -240,13 +459,11 @@ function UsersTab({ users, companyId, isLoading }: { users: any[]; companyId: st
   const roleColors: Record<string, string> = {
     super_admin: "bg-red-500/10 text-red-400 border-red-500/20",
     company_admin: "bg-amber-500/10 text-amber-400 border-amber-500/20",
-    staff: "bg-blue-500/10 text-blue-400 border-blue-500/20",
-    employee: "bg-emerald-500/10 text-emerald-400 border-emerald-500/20",
     client: "bg-slate-500/10 text-slate-400 border-slate-500/20",
   };
 
   const roleLabels: Record<string, string> = {
-    super_admin: "Super Admin", company_admin: "Admin", staff: "Manager", employee: "Employee", client: "Client",
+    super_admin: "Super Admin", company_admin: "Admin", client: "Client",
   };
 
   const filtered = users.filter((u) =>
@@ -301,12 +518,12 @@ function UsersTab({ users, companyId, isLoading }: { users: any[]; companyId: st
               <div className="flex items-center gap-2">
                 <select
                   value={u.role}
+                  disabled={u.id === user?.id}
                   onChange={(e) => updateRole.mutate({ userId: u.id, newRole: e.target.value })}
-                  className={`text-[10px] font-bold uppercase tracking-widest border rounded-md px-2 py-1 bg-transparent focus:outline-none cursor-pointer ${roleColors[u.role] ?? roleColors.client}`}
+                  className={`text-[10px] font-bold uppercase tracking-widest border rounded-md px-2 py-1 bg-transparent focus:outline-none cursor-pointer ${roleColors[u.role] ?? roleColors.client} ${u.id === user?.id ? "opacity-50 cursor-not-allowed" : ""}`}
                 >
                   <option value="company_admin">Admin</option>
-                  <option value="staff">Manager</option>
-                  <option value="employee">Employee</option>
+                  <option value="client">Client</option>
                 </select>
               </div>
             </div>
@@ -316,7 +533,7 @@ function UsersTab({ users, companyId, isLoading }: { users: any[]; companyId: st
 
       {/* Invite Modal */}
       {showInvite && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-6">
           <div className="bg-background border border-border rounded-2xl w-full max-w-md p-8 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold text-foreground">Invite Team Member</h3>
@@ -341,7 +558,7 @@ function UsersTab({ users, companyId, isLoading }: { users: any[]; companyId: st
               <div className="space-y-1.5">
                 <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Role</label>
                 <div className="grid grid-cols-2 gap-2">
-                  {(["employee", "staff"] as const).map((r) => (
+                  {(["company_admin", "client"] as const).map((r) => (
                     <button
                       key={r}
                       onClick={() => setInviteRole(r)}
@@ -351,7 +568,7 @@ function UsersTab({ users, companyId, isLoading }: { users: any[]; companyId: st
                           : "border-border text-muted-foreground hover:border-accent/50"
                       }`}
                     >
-                      {r === "staff" ? "Manager" : "Employee"}
+                      {r === "company_admin" ? "Admin" : "Client"}
                     </button>
                   ))}
                 </div>
@@ -481,7 +698,7 @@ function DepartmentsTab({ departments, users, companyId, isLoading }: { departme
 
       {/* Department Form Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-6">
           <div className="bg-background border border-border rounded-2xl w-full max-w-md p-8 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-6">
               <h3 className="text-lg font-bold">{editingId ? "Edit Department" : "New Department"}</h3>

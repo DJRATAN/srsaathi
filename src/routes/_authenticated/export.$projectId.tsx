@@ -10,7 +10,7 @@ import jsPDF from "jspdf";
 export const Route = createFileRoute("/_authenticated/export/$projectId")({
   head: () => ({
     meta: [
-      { title: "Export & Delivery — Atelier" },
+      { title: "Export & Delivery — SRsaathi" },
       { name: "description", content: "Generate signed download links and a delivery manifest for client selections." },
     ],
   }),
@@ -112,12 +112,23 @@ function ExportPage() {
       doc.setFont("helvetica", "normal");
       doc.setFontSize(11);
       doc.text(`Project: ${project?.name ?? ""}`, 40, 72);
-      if (project?.client_name) doc.text(`Client: ${project.client_name}`, 40, 88);
-      doc.text(`Generated: ${new Date().toLocaleString()}`, 40, 104);
-      doc.text(`Links expire: ${expiresHours} hours`, 40, 120);
-      doc.text(`Total files: ${rows.length}`, 40, 136);
-
-      let y = 168;
+      let yOffset = 88;
+      if (project?.client_name) {
+        doc.text(`Client: ${project.client_name}`, 40, yOffset);
+        yOffset += 16;
+      }
+      if (project?.shoot_date) {
+        const dateStr = new Date(project.shoot_date.replace(/-/g, "/")).toLocaleDateString();
+        doc.text(`Shoot Date: ${dateStr}`, 40, yOffset);
+        yOffset += 16;
+      }
+      doc.text(`Generated: ${new Date().toLocaleString()}`, 40, yOffset);
+      yOffset += 16;
+      doc.text(`Links expire: ${expiresHours} hours`, 40, yOffset);
+      yOffset += 16;
+      doc.text(`Total files: ${rows.length}`, 40, yOffset);
+      
+      let y = yOffset + 32;
       doc.setFont("helvetica", "bold");
       doc.setFontSize(10);
       doc.text("File", 40, y);

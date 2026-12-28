@@ -1,6 +1,5 @@
 import React, { ReactNode } from "react";
 import { useAuth } from "@/hooks/useAuth";
-import { Sparkles } from "lucide-react";
 
 type UserRole = "super_admin" | "company_admin" | "staff" | "employee" | "client";
 
@@ -21,11 +20,17 @@ export function PermissionGuard({
     return (
       <div className="h-full flex items-center justify-center">
         <div className="flex flex-col items-center gap-3">
-          <Sparkles className="size-6 animate-pulse text-accent" />
+          <div className="size-10 rounded-xl bg-white flex items-center justify-center animate-pulse overflow-hidden shadow-glow-accent">
+            <img src="/logo.png" alt="SRsaathi" className="size-full object-contain p-1.5" />
+          </div>
           <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">Loading...</p>
         </div>
       </div>
     );
+  }
+
+  if (role === "super_admin") {
+    return <>{children}</>;
   }
 
   if (!role || !allowedRoles.includes(role as UserRole)) {

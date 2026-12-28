@@ -12,7 +12,7 @@ import { toast } from "sonner";
 
 export const Route = createFileRoute("/_authenticated/admin/departments")({
   head: () => ({
-    meta: [{ title: "Departments — TenantHub" }],
+    meta: [{ title: "Departments — SRsaathi" }],
   }),
   component: DepartmentsPageWrapper,
 });
@@ -107,23 +107,18 @@ function DepartmentsPage() {
   const managers = managersQuery.data ?? [];
 
   return (
-    <div className="h-full overflow-y-auto">
-      <div className="sticky top-0 z-10 bg-background/95 backdrop-blur border-b border-border px-8 py-5">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">Departments</h1>
-            <p className="text-sm text-muted-foreground">{departments.length} department{departments.length !== 1 ? "s" : ""} in your organization</p>
-          </div>
-          <button
-            onClick={() => { setForm({ name: "", manager_id: "" }); setEditingId(null); setShowForm(true); }}
-            className="inline-flex items-center gap-2 bg-accent text-accent-foreground px-4 py-2 rounded-xl text-xs font-bold hover:opacity-90 transition"
-          >
-            <Plus className="size-4" /> New Department
-          </button>
-        </div>
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <h2 className="text-sm font-bold text-foreground">{departments.length} Department{departments.length !== 1 ? "s" : ""}</h2>
+        <button
+          onClick={() => { setForm({ name: "", manager_id: "" }); setEditingId(null); setShowForm(true); }}
+          className="inline-flex items-center gap-2 bg-accent text-accent-foreground px-4 py-2 rounded-xl text-xs font-bold hover:opacity-90 transition"
+        >
+          <Plus className="size-4" /> New Department
+        </button>
       </div>
 
-      <div className="px-8 py-6">
+      <div>
         {departmentsQuery.isLoading ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {[1,2,3].map(i => <div key={i} className="h-32 bg-panel border border-border rounded-2xl animate-pulse" />)}
@@ -183,7 +178,7 @@ function DepartmentsPage() {
 
       {/* Department Form Modal */}
       {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-6">
           <div className="bg-background border border-border rounded-2xl w-full max-w-md p-8 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between mb-6">
               <div>

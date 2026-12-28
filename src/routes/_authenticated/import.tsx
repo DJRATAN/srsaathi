@@ -10,7 +10,7 @@ import { toast } from "sonner";
 export const Route = createFileRoute("/_authenticated/import")({
   head: () => ({
     meta: [
-      { title: "Bulk Import — Atelier" },
+      { title: "Bulk Import — SRsaathi" },
       { name: "description", content: "Upload a CSV to map filenames to projects and categories in bulk." },
     ],
   }),

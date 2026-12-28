@@ -23,7 +23,7 @@ import {
 
 export const Route = createFileRoute("/_authenticated/employee/calendar")({
   head: () => ({
-    meta: [{ title: "Calendar — TenantHub" }],
+    meta: [{ title: "Calendar — SRsaathi" }],
   }),
   component: EmployeeCalendarPage,
 });

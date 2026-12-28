@@ -318,6 +318,7 @@ export type Database = {
           name: string
           owner_id: string
           shoot_date: string | null
+          target_photos_no: number | null
           tenant_id: string | null
           updated_at: string
         }
@@ -331,6 +332,7 @@ export type Database = {
           name: string
           owner_id: string
           shoot_date?: string | null
+          target_photos_no?: number | null
           tenant_id?: string | null
           updated_at?: string
         }
@@ -344,6 +346,7 @@ export type Database = {
           name?: string
           owner_id?: string
           shoot_date?: string | null
+          target_photos_no?: number | null
           tenant_id?: string | null
           updated_at?: string
         }

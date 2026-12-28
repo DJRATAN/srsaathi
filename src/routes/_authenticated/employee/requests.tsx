@@ -22,7 +22,7 @@ import { formatDistanceToNow } from "date-fns";
 
 export const Route = createFileRoute("/_authenticated/employee/requests")({
   head: () => ({
-    meta: [{ title: "My Requests — TenantHub" }],
+    meta: [{ title: "My Requests — SRsaathi" }],
   }),
   component: EmployeeRequestsPage,
 });
@@ -278,7 +278,7 @@ function EmployeeRequestsPage() {
 
       {/* ── New Request Modal ── */}
       {showModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-6">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-6">
           <div className="bg-background border border-border rounded-2xl w-full max-w-lg p-8 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
             {/* Modal header */}
             <div className="flex items-start justify-between mb-6">

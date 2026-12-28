@@ -21,8 +21,8 @@ import { z } from "zod";
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Sign in — TenantHub" },
-      { name: "description", content: "Sign in to your TenantHub workspace." },
+      { title: "Sign in — SRsaathi" },
+      { name: "description", content: "Sign in to your SRsaathi workspace." },
     ],
   }),
   component: Login,
@@ -54,14 +54,25 @@ function Login() {
   const { user, role, loading } = useAuth();
   const navigate = useNavigate();
 
+  const searchParams =
+    typeof window !== "undefined" ? new URLSearchParams(window.location.search) : null;
+  const companyParam = searchParams?.get("company")?.trim() || "";
+  const emailParam = searchParams?.get("email")?.trim() || "";
+  const rawNextParam = searchParams?.get("next")?.trim() || "";
+  const nextPath =
+    rawNextParam.startsWith("/") && !rawNextParam.startsWith("//") ? rawNextParam : "";
+
   // ── Flow state ──────────────────────────────────────────────────────────
-  const [step, setStep] = useState<"tenant" | "auth">("tenant");
+  const [step, setStep] = useState<"tenant" | "auth">(() =>
+    companyParam ? "auth" : "tenant"
+  );
   const [selectedCompany, setSelectedCompany] = useState<Company | null>(null);
   const [search, setSearch] = useState("");
+  const [didAutoResolveLink, setDidAutoResolveLink] = useState(false);
 
   // ── Auth form state ──────────────────────────────────────────────────────
   const [mode, setMode] = useState<"sign-in" | "sign-up">("sign-in");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(() => emailParam);
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -78,22 +89,49 @@ function Login() {
       return data as Company[];
     },
     staleTime: 1000 * 60 * 5, // 5 min
-    enabled: step === "tenant",
+    enabled: step === "tenant" || !!companyParam,
   });
+
+  // Resolve direct login link (?company=...&email=...)
+  useEffect(() => {
+    if (didAutoResolveLink || !companyParam || !companiesQuery.data) return;
+    const match = companiesQuery.data.find(
+      (c) => c.id === companyParam || (c.slug && c.slug === companyParam)
+    );
+    if (match) {
+      setSelectedCompany(match);
+      setStep("auth");
+      if (emailParam) setEmail(emailParam);
+    } else {
+      setStep("tenant");
+    }
+    setDidAutoResolveLink(true);
+  }, [companyParam, emailParam, companiesQuery.data, didAutoResolveLink]);
+
+  const signedInDifferentAccount =
+    !!user &&
+    !!emailParam &&
+    !!user.email &&
+    user.email.toLowerCase() !== emailParam.toLowerCase();
 
   // ── Redirect if already authenticated ───────────────────────────────────
   useEffect(() => {
-    if (!loading && user) {
-      redirectByRole(role);
+    if (!loading && user && !signedInDifferentAccount) {
+      if (nextPath) {
+        navigate({ to: nextPath as any });
+      } else {
+        redirectByRole(role);
+      }
     }
-  }, [user, role, loading, navigate]);
+  }, [user, role, loading, navigate, nextPath, signedInDifferentAccount]);
 
   // ── Helpers ──────────────────────────────────────────────────────────────
   function redirectByRole(r: string | null) {
     if (r === "super_admin") navigate({ to: "/super-admin" });
     else if (r === "company_admin") navigate({ to: "/admin" });
     else if (r === "staff") navigate({ to: "/manager" });
-    else navigate({ to: "/employee" });
+    else if (r === "employee") navigate({ to: "/employee" });
+    else navigate({ to: "/projects" });
   }
 
   const filteredCompanies = (companiesQuery.data ?? []).filter((c) =>
@@ -151,7 +189,11 @@ function Login() {
         }
 
         toast.success("Welcome back!");
-        redirectByRole(profile?.role ?? null);
+        if (nextPath) {
+          navigate({ to: nextPath as any });
+        } else {
+          redirectByRole(profile?.role ?? null);
+        }
       } else {
         // Sign-up
         const { error } = await supabase.auth.signUp({
@@ -178,8 +220,10 @@ function Login() {
   // ── Early return while auth loads ────────────────────────────────────────
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
-        <Sparkles className="size-6 text-accent animate-pulse" />
+      <div className="min-h-screen flex items-center justify-center bg-surface">
+        <div className="size-16 rounded-2xl bg-white border border-border flex items-center justify-center shadow-elevated overflow-hidden animate-pulse">
+          <img src="/android-chrome-512x512.png" alt="SRsaathi" className="size-full object-contain p-1.5" />
+        </div>
       </div>
     );
   }
@@ -188,33 +232,30 @@ function Login() {
   return (
     <div className="min-h-screen grid lg:grid-cols-[1fr_1fr] bg-background text-foreground">
       {/* ── Left brand panel (desktop only) ──────────────────────────────── */}
-      <aside className="hidden lg:flex relative flex-col justify-between p-10 bg-gradient-to-br from-[oklch(0.16_0.03_295)] via-background to-background border-r border-border overflow-hidden">
+      <aside className="hidden lg:flex relative flex-col justify-between p-10 bg-gradient-dark text-white border-r border-dark-border overflow-hidden">
         {/* Brand mark */}
-        <div className="flex items-center gap-3 z-10 relative">
-          <div className="size-10 rounded-xl bg-accent flex items-center justify-center shadow-glow-accent">
-            <Sparkles className="size-5 text-accent-foreground" />
-          </div>
-          <span className="text-xl font-bold tracking-tight">TenantHub</span>
-        </div>
+        <Link to="/" className="inline-flex items-center gap-3 z-10 relative w-fit rounded-2xl bg-white px-4 py-2 shadow-elevated hover:opacity-95 transition-opacity">
+          <img src="/navbar_logo.svg" alt="SRsaathi" className="h-9 w-auto object-contain" />
+        </Link>
 
         {/* Central copy */}
         <div className="relative z-10 space-y-4">
-          <h2 className="font-serif italic text-5xl leading-tight max-w-md">
+          <h2 className="font-serif italic text-5xl leading-tight max-w-md text-white">
             {step === "tenant"
               ? "Find your workspace."
               : selectedCompany
               ? `Welcome to\n${selectedCompany.name}.`
               : "Platform Administration."}
           </h2>
-          <p className="text-muted-foreground max-w-sm text-sm leading-relaxed">
+          <p className="text-white/75 max-w-sm text-sm leading-relaxed">
             {step === "tenant"
-              ? "Select your company to access your private, multi-tenant workspace."
-              : "Sign in to continue to your secure dashboard."}
+              ? "Select your photography studio or organization to access your private workspace."
+              : "Sign in to continue to your secure studio dashboard."}
           </p>
 
           {/* Selected company badge */}
           {step === "auth" && selectedCompany && (
-            <div className="mt-6 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-accent/10 border border-accent/20 text-accent text-sm font-medium">
+            <div className="mt-6 inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/10 border border-brand-gold/40 text-[#F4C66A] text-sm font-medium">
               <Building2 className="size-4 shrink-0" />
               {selectedCompany.name}
             </div>
@@ -222,13 +263,13 @@ function Login() {
         </div>
 
         {/* Footer */}
-        <div className="text-[10px] uppercase tracking-widest text-muted-foreground z-10 relative">
-          TenantHub · Multi-Tenant SaaS · v1.0
+        <div className="text-[10px] uppercase tracking-widest text-white/60 z-10 relative">
+          SRsaathi · Studio &amp; Client Portal
         </div>
 
         {/* Decorative glow orb */}
-        <div className="absolute -right-40 top-1/3 size-[32rem] rounded-full bg-accent/10 blur-3xl pointer-events-none" />
-        <div className="absolute -left-24 bottom-0 size-64 rounded-full bg-accent/5 blur-2xl pointer-events-none" />
+        <div className="absolute -right-40 top-1/3 size-[32rem] rounded-full bg-brand-secondary/20 blur-3xl pointer-events-none" />
+        <div className="absolute -left-24 bottom-0 size-64 rounded-full bg-brand-gold/15 blur-2xl pointer-events-none" />
       </aside>
 
       {/* ── Right form area ───────────────────────────────────────────────── */}
@@ -236,11 +277,16 @@ function Login() {
         <div className="w-full max-w-sm space-y-8">
 
           {/* Mobile brand mark */}
-          <div className="flex items-center gap-2 lg:hidden">
-            <div className="size-8 rounded-lg bg-accent flex items-center justify-center">
-              <Sparkles className="size-4 text-accent-foreground" />
-            </div>
-            <span className="font-bold tracking-tight">TenantHub</span>
+          <div className="flex items-center justify-between gap-2">
+            <Link to="/" className="flex items-center lg:hidden rounded-xl bg-white border border-border px-3 py-1.5 shadow-sm">
+              <img src="/navbar_logo.svg" alt="SRsaathi" className="h-7 w-auto object-contain" />
+            </Link>
+            <Link
+              to="/"
+              className="text-xs font-semibold text-brand-primary hover:text-brand-secondary transition-colors ml-auto"
+            >
+              ← Back to Home
+            </Link>
           </div>
 
           {/* ── STEP: Tenant selection ──────────────────────────────────── */}
@@ -347,24 +393,41 @@ function Login() {
                 {selectedCompany ? "Change Company" : "Back"}
               </button>
 
+              {/* Active session mismatch banner when opening a client's direct link */}
+              {signedInDifferentAccount && (
+                <div className="rounded-xl border border-amber-500/40 bg-amber-50 p-3.5 text-xs space-y-2">
+                  <p className="text-amber-900 leading-relaxed">
+                    Currently signed in as <strong className="font-mono">{user?.email}</strong>. Sign out to continue as{" "}
+                    <strong className="font-mono">{emailParam}</strong>.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => supabase.auth.signOut()}
+                    className="px-3 py-1.5 rounded-lg bg-amber-200/70 hover:bg-amber-200 text-amber-950 font-semibold transition"
+                  >
+                    Sign out &amp; switch account
+                  </button>
+                </div>
+              )}
+
               {/* Company context pill */}
               {selectedCompany && (
-                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-accent/10 border border-accent/20 w-fit">
-                  <Building2 className="size-3.5 text-accent shrink-0" />
-                  <span className="text-xs font-medium text-accent truncate max-w-[200px]">
+                <div className="flex items-center gap-2 px-3 py-2 rounded-lg bg-muted border border-border w-fit">
+                  <Building2 className="size-3.5 text-brand-primary shrink-0" />
+                  <span className="text-xs font-semibold text-brand-primary truncate max-w-[200px]">
                     {selectedCompany.name}
                   </span>
                 </div>
               )}
 
               {/* Mode tabs */}
-              <div className="inline-flex p-1 bg-panel rounded-lg border border-border">
+              <div className="inline-flex p-1 bg-surface rounded-lg border border-border">
                 <button
                   type="button"
                   onClick={() => setMode("sign-in")}
                   className={`px-4 py-1.5 text-xs font-medium rounded-md transition-all ${
                     mode === "sign-in"
-                      ? "bg-accent text-accent-foreground shadow-sm"
+                      ? "bg-brand-primary text-white shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -375,7 +438,7 @@ function Login() {
                   onClick={() => setMode("sign-up")}
                   className={`px-4 py-1.5 text-xs font-medium rounded-md transition-all ${
                     mode === "sign-up"
-                      ? "bg-accent text-accent-foreground shadow-sm"
+                      ? "bg-brand-primary text-white shadow-sm"
                       : "text-muted-foreground hover:text-foreground"
                   }`}
                 >
@@ -459,7 +522,7 @@ function Login() {
                 <button
                   type="submit"
                   disabled={busy}
-                  className="w-full py-3 mt-1 rounded-lg bg-accent text-accent-foreground text-sm font-semibold shadow-glow-accent hover:opacity-90 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
+                  className="w-full py-3 mt-1 rounded-lg bg-gradient-brand text-white text-sm font-semibold shadow-glow-accent hover:opacity-95 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all"
                 >
                   {busy
                     ? "Please wait…"
@@ -474,7 +537,7 @@ function Login() {
           {/* Footer */}
           <p className="text-[11px] text-muted-foreground text-center leading-relaxed">
             By continuing you agree to the platform terms of service.{" "}
-            <Link to="/" className="text-accent hover:underline underline-offset-2">
+            <Link to="/" className="text-brand-secondary font-medium hover:underline underline-offset-2">
               Back home
             </Link>
           </p>

@@ -1,44 +1,30 @@
-import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { AppShell } from "@/components/AppShell";
-import { Sparkles } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated")({
   component: AuthenticatedLayout,
 });
 
 function AuthenticatedLayout() {
-  const { user, role, loading } = useAuth();
+  const { user, loading } = useAuth();
   const navigate = useNavigate();
-  const path = useRouterState({ select: (s) => s.location.pathname });
 
   useEffect(() => {
-    if (!loading) {
-      if (!user) {
-        navigate({ to: "/login" });
-      } else if (path === "/" || path === "/_authenticated/") {
-        if (role === "super_admin") {
-          navigate({ to: "/super-admin" });
-        } else if (role === "company_admin") {
-          navigate({ to: "/admin" });
-        } else if (role === "staff") {
-          navigate({ to: "/manager" });
-        } else {
-          navigate({ to: "/employee" });
-        }
-      }
+    if (!loading && !user) {
+      navigate({ to: "/login" });
     }
-  }, [loading, user, role, navigate, path]);
+  }, [loading, user, navigate]);
 
   if (loading) {
     return (
-      <div className="h-screen w-full flex flex-col items-center justify-center bg-background gap-4">
-        <div className="size-12 rounded-2xl bg-accent flex items-center justify-center shadow-glow-accent animate-pulse">
-          <Sparkles className="size-5 text-accent-foreground" />
+      <div className="h-screen w-full flex flex-col items-center justify-center bg-surface gap-4">
+        <div className="size-16 rounded-2xl bg-white border border-border flex items-center justify-center shadow-elevated overflow-hidden animate-pulse">
+          <img src="/android-chrome-512x512.png" alt="SRsaathi" className="size-full object-contain p-1.5" />
         </div>
         <div className="text-center">
-          <p className="text-sm font-bold text-foreground">TenantHub</p>
+          <p className="text-sm font-heading font-bold text-foreground">SRsaathi</p>
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground mt-1">Authenticating...</p>
         </div>
       </div>

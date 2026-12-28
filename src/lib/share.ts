@@ -57,6 +57,39 @@ export function shareUrl(token: string): string {
   return `${window.location.origin}/review/${token}`;
 }
 
+export function clientLoginUrl(opts: {
+  companyId?: string | null;
+  email?: string | null;
+  projectId?: string | null;
+}): string {
+  const params = new URLSearchParams();
+  if (opts.companyId) params.set("company", opts.companyId);
+  if (opts.email) params.set("email", opts.email.trim());
+  if (opts.projectId) params.set("next", `/workspace/${opts.projectId}`);
+  const qs = params.toString();
+  const path = qs ? `/login?${qs}` : "/login";
+  if (typeof window === "undefined") return path;
+  return `${window.location.origin}${path}`;
+}
+
+export function buildClientInviteMessage(opts: {
+  companyName?: string | null;
+  projectName?: string | null;
+  loginLink: string;
+  email: string;
+  password?: string | null;
+  reviewLink?: string | null;
+}): string {
+  const lines: string[] = [];
+  if (opts.companyName) lines.push(`Studio / Agency: ${opts.companyName}`);
+  if (opts.projectName) lines.push(`Event / Project: ${opts.projectName}`);
+  lines.push(`Direct Login Link: ${opts.loginLink}`);
+  lines.push(`Email: ${opts.email}`);
+  if (opts.password) lines.push(`Password: ${opts.password}`);
+  if (opts.reviewLink) lines.push(`Instant Review Link (No Login): ${opts.reviewLink}`);
+  return lines.join("\n");
+}
+
 // ---- Public RPCs (callable without auth) ----
 
 export type SharedProject = {

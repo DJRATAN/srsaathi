@@ -44,7 +44,7 @@ export function HistoryPanel({ projectId }: { projectId: string }) {
   };
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full text-foreground">
       <div className="p-4 border-b border-border flex items-center gap-2">
         <History className="size-4 text-accent" />
         <h3 className="text-sm font-bold tracking-tight">Revision History</h3>
@@ -57,11 +57,11 @@ export function HistoryPanel({ projectId }: { projectId: string }) {
         )}
         <ul className="divide-y divide-border">
           {entries.map((e) => (
-            <li key={e.id} className="p-3 text-xs hover:bg-panel/50 group">
+            <li key={e.id} className="p-3 text-xs hover:bg-panel-elevated/60 group">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-1.5 min-w-0">
                   {e.source === "client" ? (
-                    <UserCheck className="size-3 text-blue-400 shrink-0" />
+                    <UserCheck className="size-3 text-sky-400 shrink-0" />
                   ) : (
                     <User className="size-3 text-muted-foreground shrink-0" />
                   )}
@@ -72,7 +72,7 @@ export function HistoryPanel({ projectId }: { projectId: string }) {
                 <button
                   onClick={() => revert(e.id)}
                   title="Roll back to previous"
-                  className="opacity-0 group-hover:opacity-100 text-[10px] inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-border hover:border-accent hover:text-accent transition"
+                  className="opacity-0 group-hover:opacity-100 text-[10px] inline-flex items-center gap-1 px-1.5 py-0.5 rounded border border-border hover:border-accent hover:bg-accent hover:text-accent-foreground transition"
                 >
                   <RotateCcw className="size-3" />
                   Revert
@@ -82,7 +82,7 @@ export function HistoryPanel({ projectId }: { projectId: string }) {
                 <Pill cat={e.from_category} />
                 <span className="text-muted-foreground">→</span>
                 <Pill cat={e.to_category} />
-                <span className="ml-auto font-mono text-muted-foreground/70">
+                <span className="ml-auto font-mono text-muted-foreground">
                   {new Date(e.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
                 </span>
               </div>

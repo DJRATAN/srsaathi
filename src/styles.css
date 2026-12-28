@@ -12,8 +12,19 @@
   --radius-2xl: calc(var(--radius) + 8px);
 
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-heading: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Playfair Display", ui-serif, Georgia, serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-brand-primary: var(--brand-primary);
+  --color-brand-secondary: var(--brand-secondary);
+  --color-brand-gold: var(--brand-gold);
+  --color-brand-dark: var(--brand-dark);
+  --color-surface: var(--surface);
+  --color-primary-hover: var(--primary-hover);
+  --color-dark-background: var(--dark-background);
+  --color-dark-card: var(--dark-card);
+  --color-dark-border: var(--dark-border);
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -31,7 +42,7 @@
   --color-muted-foreground: var(--muted-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
-  --color-gold: var(--gold);
+  --color-gold: var(--brand-gold);
   --color-success: var(--success);
   --color-warning: var(--warning);
   --color-destructive: var(--destructive);
@@ -40,8 +51,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 
-  --shadow-glow-accent: 0 0 30px -8px color-mix(in oklab, var(--accent) 60%, transparent);
-  --shadow-elevated: 0 20px 60px -20px oklch(0 0 0 / 0.6);
+  --shadow-glow-accent: 0 10px 28px -8px color-mix(in oklab, var(--brand-secondary) 42%, transparent);
+  --shadow-glow-gold: 0 10px 28px -8px color-mix(in oklab, var(--brand-gold) 40%, transparent);
+  --shadow-elevated: 0 20px 50px -20px rgba(37, 10, 25, 0.14);
 
   --color-sidebar: var(--sidebar);
   --color-sidebar-foreground: var(--sidebar-foreground);
@@ -50,74 +62,140 @@
 :root {
   --radius: 0.625rem;
 
-  /* Midnight Studio palette */
-  --background: oklch(0.13 0 0);
-  --foreground: oklch(0.92 0.005 250);
-  --panel: oklch(0.18 0.005 270);
-  --panel-elevated: oklch(0.22 0.006 270);
+  /* SRsaathi Brand */
+  --brand-primary: #800033;
+  --brand-secondary: #C2185B;
+  --brand-gold: #D99A32;
+  --brand-dark: #250A19;
 
-  --card: oklch(0.18 0.005 270);
-  --card-foreground: oklch(0.92 0.005 250);
-  --popover: oklch(0.18 0.005 270);
-  --popover-foreground: oklch(0.92 0.005 250);
+  /* Light Theme */
+  --background: #FFFFFF;
+  --foreground: #250A19;
+  --card: #FFFFFF;
+  --card-foreground: #250A19;
+  --surface: #FAF7F5;
+  --panel: #FAF7F5;
+  --panel-elevated: #F1E8ED;
+  --popover: #FFFFFF;
+  --popover-foreground: #250A19;
+  --muted: #F1E8ED;
+  --muted-foreground: #64748B;
 
-  --primary: oklch(0.62 0.21 295);          /* violet 8b5cf6 */
-  --primary-foreground: oklch(0.98 0 0);
-  --accent: oklch(0.62 0.21 295);
-  --accent-foreground: oklch(0.98 0 0);
+  /* Interactive Elements */
+  --primary: #800033;
+  --primary-hover: #650029;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F1E8ED;
+  --secondary-foreground: #250A19;
+  --accent: #D99A32;
+  --accent-foreground: #250A19;
 
-  --secondary: oklch(0.24 0.005 270);
-  --secondary-foreground: oklch(0.92 0.005 250);
-  --muted: oklch(0.22 0.005 270);
-  --muted-foreground: oklch(0.62 0.01 260);
+  /* Borders */
+  --border: #E9E1E5;
+  --input: #E9E1E5;
+  --ring: #C2185B;
 
-  --gold: oklch(0.74 0.10 80);              /* c5a059 */
-  --success: oklch(0.74 0.17 150);
-  --warning: oklch(0.78 0.15 80);
-  --destructive: oklch(0.62 0.22 25);
-  --destructive-foreground: oklch(0.98 0 0);
+  /* Darkroom Theme */
+  --dark-background: #160A12;
+  --dark-card: #250A19;
+  --dark-border: #4B2639;
 
-  --border: oklch(1 0 0 / 8%);
-  --input: oklch(1 0 0 / 12%);
-  --ring: oklch(0.62 0.21 295 / 60%);
+  /* Status */
+  --success: #10B981;
+  --warning: #D99A32;
+  --destructive: #DC2626;
+  --destructive-foreground: #FFFFFF;
 
-  --chart-1: oklch(0.62 0.21 295);
-  --chart-2: oklch(0.74 0.10 80);
-  --chart-3: oklch(0.74 0.17 150);
-  --chart-4: oklch(0.62 0.22 25);
-  --chart-5: oklch(0.65 0.18 220);
+  --chart-1: #800033;
+  --chart-2: #C2185B;
+  --chart-3: #D99A32;
+  --chart-4: #250A19;
+  --chart-5: #10B981;
 
-  --sidebar: oklch(0.16 0.005 270);
-  --sidebar-foreground: oklch(0.92 0.005 250);
-  --sidebar-primary: var(--primary);
-  --sidebar-primary-foreground: var(--primary-foreground);
-  --sidebar-accent: oklch(0.22 0.005 270);
-  --sidebar-accent-foreground: oklch(0.92 0.005 250);
-  --sidebar-border: oklch(1 0 0 / 8%);
-  --sidebar-ring: var(--ring);
+  /* Burgundy Studio Navigation */
+  --sidebar: #800033;
+  --sidebar-foreground: #FFFFFF;
+  --sidebar-primary: #C2185B;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: rgba(255, 255, 255, 0.12);
+  --sidebar-accent-foreground: #FFFFFF;
+  --sidebar-border: rgba(255, 255, 255, 0.14);
+  --sidebar-ring: #D99A32;
+
+  /* Gradients */
+  --gradient-brand: linear-gradient(110deg, #800033, #C2185B);
+  --gradient-gold: linear-gradient(110deg, #B7791F, #F4C66A);
+  --gradient-dark: linear-gradient(110deg, #250A19, #800033);
 }
 
-.dark {
-  /* same as :root — app is dark by default */
+/* Darkroom Plum Scope (Client Photo-Selection Gallery) */
+.darkroom {
+  color-scheme: dark;
+  --background: #160A12;
+  --foreground: #FAF7F5;
+  --card: #250A19;
+  --card-foreground: #FAF7F5;
+  --surface: #250A19;
+  --panel: #250A19;
+  --panel-elevated: #361326;
+  --popover: #250A19;
+  --popover-foreground: #FAF7F5;
+  --secondary: #361326;
+  --secondary-foreground: #FAF7F5;
+  --muted: rgba(250, 247, 245, 0.08);
+  --muted-foreground: #C8B4BF;
+  --border: #4B2639;
+  --input: #4B2639;
+  --primary: #C2185B;
+  --primary-foreground: #FFFFFF;
+  --accent: #C2185B;
+  --accent-foreground: #FFFFFF;
+  --sidebar: #160A12;
+  --sidebar-foreground: #FAF7F5;
+  --sidebar-border: #4B2639;
 }
 
 @layer base {
   * {
     border-color: var(--color-border);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(128, 0, 51, 0.22) transparent;
+  }
+
+  *::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    background: rgba(128, 0, 51, 0.24);
+    border-radius: 9999px;
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background: rgba(194, 24, 91, 0.45);
   }
 
   html, body {
-    background-color: var(--color-background);
-    color: var(--color-foreground);
+    color-scheme: light;
+    background-color: var(--background);
+    color: var(--foreground);
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
   }
 
-  ::selection {
-    background-color: color-mix(in oklab, var(--accent) 35%, transparent);
+  h1, h2, h3, h4, .font-heading {
+    font-family: var(--font-heading);
   }
 
-  /* hide scrollbar utility */
+  ::selection {
+    background-color: color-mix(in oklab, var(--brand-secondary) 24%, transparent);
+  }
+
   .scrollbar-hide::-webkit-scrollbar { display: none; }
   .scrollbar-hide { scrollbar-width: none; }
 }
@@ -125,4 +203,8 @@
 @layer utilities {
   .text-balance { text-wrap: balance; }
   .text-pretty { text-wrap: pretty; }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
+  .bg-gradient-brand { background-image: var(--gradient-brand); }
+  .bg-gradient-gold { background-image: var(--gradient-gold); }
+  .bg-gradient-dark { background-image: var(--gradient-dark); }
 }

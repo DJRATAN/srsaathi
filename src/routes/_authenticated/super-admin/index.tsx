@@ -1,7 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { useAuth } from "@/hooks/useAuth";
 import { PermissionGuard } from "@/components/auth/PermissionGuard";
+import { CompanyUsersModal } from "@/components/super-admin/CompanyUsersModal";
 import {
   Building2,
   Plus,
@@ -21,6 +23,10 @@ import {
   Activity,
   Palette,
   TrendingUp,
+  Eye,
+  EyeOff,
+  ChevronDown,
+  ChevronRight,
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -84,9 +90,9 @@ interface Subscription {
 }
 
 const PLAN_META: Record<string, { label: string; color: string; bg: string }> = {
-  BASIC: { label: "Basic", color: "text-slate-400", bg: "bg-slate-500/10 border-slate-500/20" },
-  PRO: { label: "Pro", color: "text-emerald-400", bg: "bg-emerald-500/10 border-emerald-500/20" },
-  PREMIUM: { label: "Premium", color: "text-amber-400", bg: "bg-amber-500/10 border-amber-500/20" },
+  BASIC: { label: "Basic", color: "text-slate-700", bg: "bg-muted border-border" },
+  PRO: { label: "Pro", color: "text-brand-primary", bg: "bg-rose-50 border-brand-primary/25" },
+  PREMIUM: { label: "Premium", color: "text-[#9A6712]", bg: "bg-amber-50 border-brand-gold/40" },
 };
 
 /* ─────────────────────────────────────────────────────────
@@ -98,9 +104,9 @@ function SuperAdminDashboardWrapper() {
       allowedRoles={["super_admin"]}
       fallback={
         <div className="h-full flex flex-col items-center justify-center text-center px-6">
-          <ShieldAlert className="size-12 text-red-500 mb-4" />
-          <h1 className="text-3xl font-bold text-white">Access Denied</h1>
-          <p className="text-slate-500 mt-2 max-w-sm">
+          <ShieldAlert className="size-12 text-red-600 mb-4" />
+          <h1 className="text-3xl font-bold text-foreground">Access Denied</h1>
+          <p className="text-muted-foreground mt-2 max-w-sm">
             You do not have the required clearance to access the platform command center.
           </p>
         </div>
@@ -116,9 +122,12 @@ function SuperAdminDashboardWrapper() {
 ───────────────────────────────────────────────────────── */
 function SuperAdminDashboard() {
   const qc = useQueryClient();
+  const navigate = useNavigate();
+  const { user, setActiveCompanyId } = useAuth();
   const [activeTab, setActiveTab] = useState<"tenants" | "analytics" | "subscriptions">("tenants");
   const [isCreating, setIsCreating] = useState(false);
   const [editingCompany, setEditingCompany] = useState<Company | null>(null);
+  const [managingUsersCompany, setManagingUsersCompany] = useState<Company | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
 
@@ -256,17 +265,17 @@ function SuperAdminDashboard() {
   ];
 
   return (
-    <div className="h-full overflow-hidden bg-[#0a0c10] text-slate-200 flex flex-col">
+    <div className="h-full overflow-hidden bg-surface text-foreground flex flex-col">
       {/* ── Header ── */}
-      <header className="px-8 py-5 border-b border-white/5 bg-[#0d1117] flex items-center justify-between shrink-0">
+      <header className="px-8 py-5 border-b border-border bg-white flex items-center justify-between shrink-0">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-3">
-            <span className="size-8 rounded-lg bg-white/5 flex items-center justify-center">
-              <ShieldAlert className="size-4 text-slate-300" />
+          <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-3">
+            <span className="size-8 rounded-lg bg-muted border border-border flex items-center justify-center">
+              <ShieldAlert className="size-4 text-brand-primary" />
             </span>
             Platform Administration
           </h1>
-          <p className="text-sm text-slate-500 mt-0.5 ml-11">
+          <p className="text-sm text-muted-foreground mt-0.5 ml-11">
             Global control for {allCompanies.length} tenant organization{allCompanies.length !== 1 ? "s" : ""}
           </p>
         </div>
@@ -276,14 +285,14 @@ function SuperAdminDashboard() {
               qc.invalidateQueries({ queryKey: ["super-admin", "companies"] });
               qc.invalidateQueries({ queryKey: ["super-admin", "subscriptions"] });
             }}
-            className="p-2.5 rounded-lg border border-white/5 hover:bg-white/5 text-slate-500 hover:text-slate-300 transition"
+            className="p-2.5 rounded-lg border border-border bg-surface hover:bg-muted text-muted-foreground hover:text-foreground transition"
           >
             <RefreshCw className={`size-4 ${companiesQuery.isFetching ? "animate-spin" : ""}`} />
           </button>
           {activeTab === "tenants" && (
             <button
               onClick={() => setIsCreating(true)}
-              className="inline-flex items-center gap-2 bg-white text-black px-4 py-2.5 rounded-lg text-sm font-bold hover:bg-slate-200 transition"
+              className="inline-flex items-center gap-2 bg-gradient-brand text-white px-4 py-2.5 rounded-lg text-sm font-bold hover:opacity-95 shadow-glow-accent transition"
             >
               <Plus className="size-4" /> New Organization
             </button>
@@ -292,7 +301,7 @@ function SuperAdminDashboard() {
       </header>
 
       {/* ── Tab Bar ── */}
-      <div className="px-8 pt-4 pb-0 border-b border-white/5 bg-[#0d1117] shrink-0">
+      <div className="px-8 pt-4 pb-0 border-b border-border bg-white shrink-0">
         <div className="flex gap-1">
           {tabs.map((tab) => (
             <button
@@ -300,8 +309,8 @@ function SuperAdminDashboard() {
               onClick={() => setActiveTab(tab.id)}
               className={`flex items-center gap-2 px-5 py-2.5 text-xs font-semibold rounded-t-lg border-b-2 transition-colors ${
                 activeTab === tab.id
-                  ? "text-white border-white bg-white/5"
-                  : "text-slate-500 border-transparent hover:text-slate-300 hover:border-white/20"
+                  ? "text-brand-primary border-brand-primary bg-surface"
+                  : "text-muted-foreground border-transparent hover:text-foreground hover:border-border"
               }`}
             >
               <tab.icon className="size-3.5" />
@@ -316,9 +325,24 @@ function SuperAdminDashboard() {
         {activeTab === "tenants" && (
           <TenantsTab
             companies={filteredCompanies}
+            allCompanies={allCompanies.map((c) => ({ id: c.id, name: c.name }))}
+            currentUserId={user?.id ?? ""}
+            expandedCompanyId={managingUsersCompany?.id ?? null}
             isLoading={companiesQuery.isLoading}
             search={search}
             onSearch={setSearch}
+            onToggleUsers={(c) =>
+              setManagingUsersCompany((prev) => (prev?.id === c.id ? null : c))
+            }
+            onCloseUsers={() => setManagingUsersCompany(null)}
+            onOpenInAdmin={(companyId) => {
+              setActiveCompanyId(companyId);
+              setManagingUsersCompany(null);
+              navigate({ to: "/admin/users" });
+            }}
+            onDataChanged={() => {
+              qc.invalidateQueries({ queryKey: ["super-admin", "companies"] });
+            }}
             onEdit={setEditingCompany}
             onToggleStatus={(c) =>
               updateCompany.mutate({
@@ -384,17 +408,31 @@ function SuperAdminDashboard() {
 ───────────────────────────────────────────────────────── */
 function TenantsTab({
   companies,
+  allCompanies,
+  currentUserId,
+  expandedCompanyId,
   isLoading,
   search,
   onSearch,
+  onToggleUsers,
+  onCloseUsers,
+  onOpenInAdmin,
+  onDataChanged,
   onEdit,
   onToggleStatus,
   onDelete,
 }: {
   companies: Company[];
+  allCompanies: { id: string; name: string }[];
+  currentUserId: string;
+  expandedCompanyId: string | null;
   isLoading: boolean;
   search: string;
   onSearch: (v: string) => void;
+  onToggleUsers: (c: Company) => void;
+  onCloseUsers: () => void;
+  onOpenInAdmin: (companyId: string) => void;
+  onDataChanged: () => void;
   onEdit: (c: Company) => void;
   onToggleStatus: (c: Company) => void;
   onDelete: (id: string) => void;
@@ -403,13 +441,13 @@ function TenantsTab({
     <div className="p-8 space-y-6">
       {/* Search */}
       <div className="relative max-w-lg">
-        <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-slate-500 pointer-events-none" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 size-4 text-muted-foreground pointer-events-none" />
         <input
           type="text"
           placeholder="Search by name, slug, or email…"
           value={search}
           onChange={(e) => onSearch(e.target.value)}
-          className="w-full bg-[#161b22] border border-white/5 rounded-xl pl-11 pr-4 py-3 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-white/20 transition"
+          className="w-full bg-white border border-border rounded-xl pl-11 pr-4 py-3 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-brand-secondary transition"
         />
       </div>
 
@@ -417,128 +455,196 @@ function TenantsTab({
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-24 bg-[#161b22] border border-white/5 rounded-2xl animate-pulse" />
+            <div key={i} className="h-24 bg-white border border-border rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : companies.length === 0 ? (
-        <div className="py-24 text-center border border-dashed border-white/5 rounded-2xl">
-          <Building2 className="size-10 text-slate-700 mx-auto mb-3" />
-          <p className="text-slate-500 italic">No organizations found.</p>
+        <div className="py-24 text-center border border-dashed border-border bg-white rounded-2xl">
+          <Building2 className="size-10 text-muted-foreground/40 mx-auto mb-3" />
+          <p className="text-muted-foreground italic">No organizations found.</p>
         </div>
       ) : (
         <div className="space-y-3">
           {companies.map((c) => {
-            const uCount = c.profiles?.length ?? 0;
+            const profilesList = c.profiles ?? [];
+            const uCount = profilesList.length;
+            const clientProfiles = profilesList.filter((p) => p.role === "client");
+            const adminProfiles = profilesList.filter((p) => p.role === "company_admin");
+            const isExpanded = expandedCompanyId === c.id;
             const isSuspended = c.status === "SUSPENDED";
             const planMeta = PLAN_META[c.subscription_plan ?? "BASIC"] ?? PLAN_META.BASIC;
 
             return (
-              <div
-                key={c.id}
-                className="group bg-[#161b22] border border-white/5 rounded-2xl p-5 flex items-center justify-between hover:border-white/10 transition-all"
-              >
-                {/* Left: logo + info */}
-                <div className="flex items-center gap-5 min-w-0">
-                  <div
-                    className="size-14 rounded-2xl border border-white/5 flex items-center justify-center shrink-0 overflow-hidden"
-                    style={{ backgroundColor: c.theme_color ? `${c.theme_color}18` : "#161b22" }}
-                  >
-                    {c.logo_url ? (
-                      <img src={c.logo_url} alt="" className="size-full object-cover" />
-                    ) : (
-                      <Building2 className="size-6" style={{ color: c.theme_color ?? "#64748b" }} />
-                    )}
-                  </div>
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <h4 className="text-base font-bold text-white truncate">{c.name}</h4>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${planMeta.bg} ${planMeta.color}`}>
-                        {c.subscription_plan ?? "BASIC"}
-                      </span>
-                      {isSuspended && (
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-red-500/10 text-red-400 border border-red-500/20">
-                          Suspended
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-3 mt-1 flex-wrap">
-                      {c.slug && (
-                        <span className="text-[11px] font-mono text-slate-500 bg-white/5 px-1.5 py-0.5 rounded">
-                          {c.slug}
-                        </span>
-                      )}
-                      {c.email && (
-                        <span className="text-[11px] text-slate-500 truncate max-w-[200px]">{c.email}</span>
-                      )}
-                      {c.owner_name && (
-                        <span className="text-[11px] text-slate-500">
-                          Owner: <span className="text-slate-400 font-medium">{c.owner_name}</span>
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Right: stats + actions */}
-                <div className="flex items-center gap-6 shrink-0 ml-4">
-                  {/* User count */}
-                  <div className="flex flex-col items-center text-center">
-                    <div className="flex items-center gap-1 text-white font-bold text-sm">
-                      <Users className="size-3.5 text-slate-500" />
-                      {uCount}
-                    </div>
-                    <span className="text-[10px] uppercase tracking-tighter text-slate-600 font-bold">Users</span>
-                  </div>
-
-                  {/* Status dot */}
-                  <div className="flex flex-col items-center text-center">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`size-2 rounded-full ${
-                          isSuspended
-                            ? "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]"
-                            : "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.5)]"
-                        }`}
-                      />
-                      <span className="text-xs font-bold text-white uppercase tracking-tighter">
-                        {c.status ?? "ACTIVE"}
-                      </span>
-                    </div>
-                    <span className="text-[10px] uppercase tracking-tighter text-slate-600 font-bold">Status</span>
-                  </div>
-
-                  {/* Action buttons */}
-                  <div className="flex items-center gap-1.5">
-                    {/* Edit */}
-                    <button
-                      onClick={() => onEdit(c)}
-                      title="Edit organization"
-                      className="p-2 rounded-lg border border-white/5 text-slate-500 hover:bg-white/5 hover:text-white transition"
+              <div key={c.id} className="space-y-0">
+                <div
+                  role="button"
+                  tabIndex={0}
+                  onClick={() => onToggleUsers(c)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === " ") {
+                      e.preventDefault();
+                      onToggleUsers(c);
+                    }
+                  }}
+                  className={`group bg-white border rounded-2xl p-5 flex items-center justify-between transition-all cursor-pointer shadow-xs ${
+                    isExpanded
+                      ? "border-brand-primary rounded-b-none"
+                      : "border-border hover:border-brand-secondary/50 hover:shadow-sm"
+                  }`}
+                >
+                  {/* Left: logo + info */}
+                  <div className="flex items-center gap-5 min-w-0">
+                    <div
+                      className="size-14 rounded-2xl border border-border flex items-center justify-center shrink-0 overflow-hidden bg-surface"
+                      style={c.theme_color ? { backgroundColor: `${c.theme_color}18` } : undefined}
                     >
-                      <Edit3 className="size-4" />
-                    </button>
-                    {/* Suspend / Activate */}
+                      {c.logo_url ? (
+                        <img src={c.logo_url} alt="" className="size-full object-cover" />
+                      ) : (
+                        <Building2 className="size-6 text-brand-primary" style={c.theme_color ? { color: c.theme_color } : undefined} />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <h4 className="text-base font-bold text-foreground truncate group-hover:text-brand-primary transition-colors">{c.name}</h4>
+                        <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${planMeta.bg} ${planMeta.color}`}>
+                          {c.subscription_plan ?? "BASIC"}
+                        </span>
+                        {isSuspended && (
+                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider bg-red-50 text-red-700 border border-red-200">
+                            Suspended
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3 mt-1 flex-wrap">
+                        {c.slug && (
+                          <span className="text-[11px] font-mono text-muted-foreground bg-surface border border-border px-1.5 py-0.5 rounded">
+                            {c.slug}
+                          </span>
+                        )}
+                        {c.email && (
+                          <span className="text-[11px] text-muted-foreground truncate max-w-[200px]">{c.email}</span>
+                        )}
+                        {c.owner_name && (
+                          <span className="text-[11px] text-muted-foreground">
+                            Owner: <span className="text-foreground font-medium">{c.owner_name}</span>
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                        <span className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground">
+                          {adminProfiles.length} Admin{adminProfiles.length !== 1 ? "s" : ""} · {clientProfiles.length} Client{clientProfiles.length !== 1 ? "s" : ""}
+                        </span>
+                        {clientProfiles.slice(0, 3).map((cp) => (
+                          <span
+                            key={cp.id}
+                            className="px-2 py-0.5 rounded-md bg-surface border border-border text-[11px] text-foreground truncate max-w-[160px]"
+                          >
+                            {cp.display_name || cp.email}
+                          </span>
+                        ))}
+                        {clientProfiles.length > 3 && (
+                          <span className="px-2 py-0.5 rounded-md bg-muted border border-brand-primary/20 text-[11px] font-semibold text-brand-primary">
+                            +{clientProfiles.length - 3} more
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Right: stats + actions */}
+                  <div className="flex items-center gap-5 shrink-0 ml-4">
+                    {/* User count (expand indicator) */}
                     <button
-                      onClick={() => onToggleStatus(c)}
-                      title={isSuspended ? "Activate" : "Suspend"}
-                      className={`p-2 rounded-lg border border-white/5 transition ${
-                        isSuspended
-                          ? "text-emerald-500 hover:bg-emerald-500/10"
-                          : "text-slate-500 hover:bg-amber-500/10 hover:text-amber-500"
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onToggleUsers(c);
+                      }}
+                      title="Click to show all admins & clients in this company"
+                      className={`flex items-center gap-2 px-3 py-1.5 rounded-xl border transition cursor-pointer group/users ${
+                        isExpanded
+                          ? "border-brand-primary bg-brand-primary text-white"
+                          : "border-border bg-surface hover:border-brand-secondary/50 hover:bg-muted text-foreground"
                       }`}
                     >
-                      {isSuspended ? <ShieldCheck className="size-4" /> : <ShieldOff className="size-4" />}
+                      <Users className={`size-3.5 ${isExpanded ? "text-[#F4C66A]" : "text-brand-primary"}`} />
+                      <span className="font-bold text-xs tabular-nums">{uCount}</span>
+                      <span className="text-[10px] uppercase tracking-wider font-bold hidden sm:inline">
+                        {isExpanded ? "Hide" : "Clients & Admins"}
+                      </span>
+                      {isExpanded ? (
+                        <ChevronDown className="size-3.5" />
+                      ) : (
+                        <ChevronRight className="size-3.5 opacity-60" />
+                      )}
                     </button>
-                    {/* Delete */}
-                    <button
-                      onClick={() => onDelete(c.id)}
-                      title="Delete organization"
-                      className="p-2 rounded-lg border border-white/5 text-slate-500 hover:bg-red-500/10 hover:text-red-400 transition"
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
+
+                    {/* Status dot */}
+                    <div className="hidden md:flex flex-col items-center text-center">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          className={`size-2 rounded-full ${
+                            isSuspended
+                              ? "bg-red-500"
+                              : "bg-emerald-500"
+                          }`}
+                        />
+                        <span className="text-xs font-bold text-foreground uppercase tracking-tighter">
+                          {c.status ?? "ACTIVE"}
+                        </span>
+                      </div>
+                      <span className="text-[10px] uppercase tracking-tighter text-muted-foreground font-bold">Status</span>
+                    </div>
+
+                    {/* Action buttons */}
+                    <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
+                      {/* Edit */}
+                      <button
+                        type="button"
+                        onClick={() => onEdit(c)}
+                        title="Edit organization"
+                        className="p-2 rounded-lg border border-border text-muted-foreground hover:bg-surface hover:text-foreground transition"
+                      >
+                        <Edit3 className="size-4" />
+                      </button>
+                      {/* Suspend / Activate */}
+                      <button
+                        type="button"
+                        onClick={() => onToggleStatus(c)}
+                        title={isSuspended ? "Activate" : "Suspend"}
+                        className={`p-2 rounded-lg border border-border transition ${
+                          isSuspended
+                            ? "text-emerald-600 hover:bg-emerald-50"
+                            : "text-muted-foreground hover:bg-amber-50 hover:text-amber-700"
+                        }`}
+                      >
+                        {isSuspended ? <ShieldCheck className="size-4" /> : <ShieldOff className="size-4" />}
+                      </button>
+                      {/* Delete */}
+                      <button
+                        type="button"
+                        onClick={() => onDelete(c.id)}
+                        title="Delete organization"
+                        className="p-2 rounded-lg border border-border text-muted-foreground hover:bg-red-50 hover:text-red-600 transition"
+                      >
+                        <Trash2 className="size-4" />
+                      </button>
+                    </div>
                   </div>
                 </div>
+
+                {isExpanded && (
+                  <CompanyUsersModal
+                    inline
+                    company={c}
+                    allCompanies={allCompanies}
+                    currentUserId={currentUserId}
+                    onClose={onCloseUsers}
+                    onOpenInAdmin={onOpenInAdmin}
+                    onDataChanged={onDataChanged}
+                  />
+                )}
               </div>
             );
           })}
@@ -567,29 +673,29 @@ function AnalyticsTab({
       label: "Total Tenants",
       value: companies.length,
       icon: Building2,
-      color: "text-slate-400",
-      bg: "bg-white/5",
+      color: "text-brand-primary",
+      bg: "bg-muted",
     },
     {
       label: "Platform Users",
       value: totalUsers,
       icon: Users,
-      color: "text-emerald-400",
-      bg: "bg-emerald-500/10",
+      color: "text-brand-secondary",
+      bg: "bg-rose-50",
     },
     {
       label: "Active Subscriptions",
       value: activeSubscriptions,
       icon: Activity,
-      color: "text-sky-400",
-      bg: "bg-sky-500/10",
+      color: "text-emerald-700",
+      bg: "bg-emerald-50",
     },
     {
       label: "Pending Requests",
       value: pendingRequests,
       icon: TrendingUp,
-      color: "text-amber-400",
-      bg: "bg-amber-500/10",
+      color: "text-[#9A6712]",
+      bg: "bg-amber-50",
     },
   ];
 
@@ -606,10 +712,10 @@ function AnalyticsTab({
   const CustomTooltip = ({ active, payload, label }: any) => {
     if (active && payload && payload.length) {
       return (
-        <div className="bg-[#0d1117] border border-white/10 rounded-xl px-4 py-3 shadow-2xl">
-          <p className="text-xs font-bold text-white mb-1">{label}</p>
-          <p className="text-xs text-slate-400">
-            <span className="text-emerald-400 font-bold">{payload[0].value}</span> users
+        <div className="bg-white border border-border rounded-xl px-4 py-3 shadow-elevated">
+          <p className="text-xs font-bold text-foreground mb-1">{label}</p>
+          <p className="text-xs text-muted-foreground">
+            <span className="text-brand-primary font-bold">{payload[0].value}</span> users
           </p>
         </div>
       );
@@ -624,59 +730,59 @@ function AnalyticsTab({
         {stats.map((s) => (
           <div
             key={s.label}
-            className="bg-[#161b22] border border-white/5 rounded-2xl p-6 hover:border-white/10 transition-colors"
+            className="bg-white border border-border rounded-2xl p-6 shadow-xs transition-colors"
           >
             <div className="flex items-center justify-between mb-4">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-slate-500">{s.label}</p>
+              <p className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">{s.label}</p>
               <div className={`size-9 rounded-xl flex items-center justify-center ${s.bg}`}>
                 <s.icon className={`size-4 ${s.color}`} />
               </div>
             </div>
-            <p className="text-4xl font-black text-white">{s.value}</p>
+            <p className="text-4xl font-black text-foreground tabular-nums">{s.value}</p>
           </div>
         ))}
       </div>
 
       {/* Bar chart */}
-      <div className="bg-[#161b22] border border-white/5 rounded-2xl p-6">
+      <div className="bg-white border border-border rounded-2xl p-6 shadow-xs">
         <div className="flex items-center justify-between mb-6">
           <div>
-            <h3 className="text-sm font-bold text-white">User Count by Tenant</h3>
-            <p className="text-xs text-slate-500 mt-0.5">Top {Math.min(companies.length, 12)} organizations by users</p>
+            <h3 className="text-sm font-bold text-foreground">User Count by Tenant</h3>
+            <p className="text-xs text-muted-foreground mt-0.5">Top {Math.min(companies.length, 12)} organizations by users</p>
           </div>
-          <div className="size-8 rounded-lg bg-white/5 flex items-center justify-center">
-            <BarChart3 className="size-4 text-slate-400" />
+          <div className="size-8 rounded-lg bg-surface border border-border flex items-center justify-center">
+            <BarChart3 className="size-4 text-brand-primary" />
           </div>
         </div>
         {chartData.length === 0 ? (
           <div className="h-56 flex items-center justify-center">
-            <p className="text-slate-600 italic text-sm">No data available</p>
+            <p className="text-muted-foreground italic text-sm">No data available</p>
           </div>
         ) : (
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={chartData} margin={{ top: 0, right: 0, bottom: 0, left: -20 }}>
               <XAxis
                 dataKey="name"
-                tick={{ fill: "#475569", fontSize: 10, fontWeight: 600 }}
+                tick={{ fill: "#64748B", fontSize: 10, fontWeight: 600 }}
                 axisLine={false}
                 tickLine={false}
               />
               <YAxis
-                tick={{ fill: "#475569", fontSize: 10 }}
+                tick={{ fill: "#64748B", fontSize: 10 }}
                 axisLine={false}
                 tickLine={false}
                 allowDecimals={false}
               />
-              <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(255,255,255,0.03)" }} />
-              <Bar dataKey="users" fill="#10b981" radius={[6, 6, 0, 0]} maxBarSize={48} />
+              <Tooltip content={<CustomTooltip />} cursor={{ fill: "rgba(128,0,51,0.04)" }} />
+              <Bar dataKey="users" fill="#800033" radius={[6, 6, 0, 0]} maxBarSize={48} />
             </BarChart>
           </ResponsiveContainer>
         )}
       </div>
 
       {/* Plan distribution */}
-      <div className="bg-[#161b22] border border-white/5 rounded-2xl p-6">
-        <h3 className="text-sm font-bold text-white mb-5">Subscription Plan Distribution</h3>
+      <div className="bg-white border border-border rounded-2xl p-6 shadow-xs">
+        <h3 className="text-sm font-bold text-foreground mb-5">Subscription Plan Distribution</h3>
         <div className="grid grid-cols-3 gap-4">
           {(["BASIC", "PRO", "PREMIUM"] as const).map((plan) => {
             const count = companies.filter((c) => (c.subscription_plan ?? "BASIC") === plan).length;
@@ -685,8 +791,8 @@ function AnalyticsTab({
             return (
               <div key={plan} className={`rounded-2xl border p-5 ${meta.bg}`}>
                 <p className={`text-[10px] font-bold uppercase tracking-widest mb-2 ${meta.color}`}>{plan}</p>
-                <p className={`text-3xl font-black ${meta.color}`}>{count}</p>
-                <p className="text-xs text-slate-600 mt-1">{pct}% of total</p>
+                <p className={`text-3xl font-black tabular-nums ${meta.color}`}>{count}</p>
+                <p className="text-xs text-muted-foreground mt-1">{pct}% of total</p>
               </div>
             );
           })}
@@ -721,31 +827,31 @@ function SubscriptionsTab({
 
   return (
     <div className="p-8 space-y-4">
-      <p className="text-xs text-slate-500 uppercase tracking-widest font-bold">
+      <p className="text-xs text-muted-foreground uppercase tracking-widest font-bold">
         {companies.length} organization{companies.length !== 1 ? "s" : ""} · Click plan to change
       </p>
 
       {isLoading ? (
         <div className="space-y-3">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-20 bg-[#161b22] border border-white/5 rounded-2xl animate-pulse" />
+            <div key={i} className="h-20 bg-white border border-border rounded-2xl animate-pulse" />
           ))}
         </div>
       ) : companies.length === 0 ? (
-        <div className="py-24 text-center border border-dashed border-white/5 rounded-2xl">
-          <CreditCard className="size-10 text-slate-700 mx-auto mb-3" />
-          <p className="text-slate-500 italic">No organizations yet.</p>
+        <div className="py-24 text-center border border-dashed border-border bg-white rounded-2xl">
+          <CreditCard className="size-10 text-muted-foreground/40 mx-auto mb-3" />
+          <p className="text-muted-foreground italic">No organizations yet.</p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-2xl border border-white/5">
+        <div className="overflow-hidden rounded-2xl border border-border bg-white shadow-xs">
           <table className="w-full text-left">
             <thead>
-              <tr className="border-b border-white/5 bg-[#0d1117]">
-                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Organization</th>
-                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Current Plan</th>
-                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Stripe Customer</th>
-                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Sub Status</th>
-                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-slate-500">Change Plan</th>
+              <tr className="border-b border-border bg-surface">
+                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Organization</th>
+                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Current Plan</th>
+                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Stripe Customer</th>
+                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Sub Status</th>
+                <th className="px-6 py-4 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Change Plan</th>
               </tr>
             </thead>
             <tbody>
@@ -758,22 +864,22 @@ function SubscriptionsTab({
                 return (
                   <tr
                     key={c.id}
-                    className={`border-b border-white/5 last:border-0 transition-colors hover:bg-white/[0.02] ${
-                      i % 2 === 0 ? "bg-[#161b22]" : "bg-[#13181f]"
+                    className={`border-b border-border last:border-0 transition-colors hover:bg-muted/40 ${
+                      i % 2 === 0 ? "bg-white" : "bg-surface/50"
                     }`}
                   >
                     {/* Org name */}
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         <div
-                          className="size-9 rounded-xl border border-white/5 flex items-center justify-center shrink-0"
-                          style={{ backgroundColor: c.theme_color ? `${c.theme_color}18` : "#1e2329" }}
+                          className="size-9 rounded-xl border border-border flex items-center justify-center shrink-0 bg-surface"
+                          style={c.theme_color ? { backgroundColor: `${c.theme_color}18` } : undefined}
                         >
-                          <Building2 className="size-4" style={{ color: c.theme_color ?? "#64748b" }} />
+                          <Building2 className="size-4 text-brand-primary" style={c.theme_color ? { color: c.theme_color } : undefined} />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-white">{c.name}</p>
-                          <p className="text-[11px] text-slate-500 font-mono">{c.slug ?? "—"}</p>
+                          <p className="text-sm font-semibold text-foreground">{c.name}</p>
+                          <p className="text-[11px] text-muted-foreground font-mono">{c.slug ?? "—"}</p>
                         </div>
                       </div>
                     </td>
@@ -788,11 +894,11 @@ function SubscriptionsTab({
                     {/* Stripe customer */}
                     <td className="px-6 py-4">
                       {sub?.stripe_customer_id ? (
-                        <code className="text-[11px] text-slate-400 bg-white/5 px-2 py-1 rounded font-mono">
+                        <code className="text-[11px] text-foreground bg-surface border border-border px-2 py-1 rounded font-mono">
                           {sub.stripe_customer_id}
                         </code>
                       ) : (
-                        <span className="text-[11px] text-slate-600 italic">Not set</span>
+                        <span className="text-[11px] text-muted-foreground italic">Not set</span>
                       )}
                     </td>
 
@@ -800,15 +906,15 @@ function SubscriptionsTab({
                     <td className="px-6 py-4">
                       {sub ? (
                         <span className={`inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest ${
-                          sub.status === "active" || sub.status === "ACTIVE" ? "text-emerald-400" : "text-slate-500"
+                          sub.status === "active" || sub.status === "ACTIVE" ? "text-emerald-700" : "text-muted-foreground"
                         }`}>
                           <span className={`size-1.5 rounded-full ${
-                            sub.status === "active" || sub.status === "ACTIVE" ? "bg-emerald-400" : "bg-slate-600"
+                            sub.status === "active" || sub.status === "ACTIVE" ? "bg-emerald-500" : "bg-slate-400"
                           }`} />
                           {sub.status ?? "—"}
                         </span>
                       ) : (
-                        <span className="text-[11px] text-slate-600 italic">No subscription</span>
+                        <span className="text-[11px] text-muted-foreground italic">No subscription</span>
                       )}
                     </td>
 
@@ -835,7 +941,7 @@ function SubscriptionsTab({
                           ))}
                           <button
                             onClick={() => setChangingPlanFor(null)}
-                            className="p-1 rounded text-slate-600 hover:text-slate-400 transition"
+                            className="p-1 rounded text-muted-foreground hover:text-foreground transition"
                           >
                             <X className="size-3" />
                           </button>
@@ -843,7 +949,7 @@ function SubscriptionsTab({
                       ) : (
                         <button
                           onClick={() => setChangingPlanFor(c.id)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/5 text-[11px] font-bold uppercase tracking-wider text-slate-500 hover:bg-white/5 hover:text-white transition"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-[11px] font-bold uppercase tracking-wider text-muted-foreground hover:bg-surface hover:text-foreground transition"
                         >
                           <Edit3 className="size-3" /> Change
                         </button>
@@ -882,6 +988,7 @@ function CompanyFormModal({
   isPending, onClose, onSubmit,
 }: CompanyFormModalProps) {
   const isEdit = mode === "edit";
+  const [workEmailEdited, setWorkEmailEdited] = useState(false);
 
   const field = (key: string) =>
     isEdit ? (company as any)?.[key] ?? "" : (formData as any)[key] ?? "";
@@ -889,28 +996,30 @@ function CompanyFormModal({
   const setField = (key: string, value: string) => {
     if (isEdit) {
       onCompanyChange({ ...company, [key]: value });
+    } else if (key === "email" && !workEmailEdited) {
+      onFormChange({ ...formData, email: value, admin_email: value });
     } else {
       onFormChange({ ...formData, [key]: value });
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-6">
-      <div className="bg-[#0d1117] border border-white/10 rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-md p-6">
+      <div className="bg-white border border-border rounded-3xl w-full max-w-2xl max-h-[92vh] overflow-hidden flex flex-col shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         {/* Modal header */}
-        <header className="px-8 py-6 border-b border-white/5 flex items-center justify-between shrink-0">
+        <header className="px-8 py-6 border-b border-border bg-surface flex items-center justify-between shrink-0">
           <div>
-            <h3 className="text-xl font-bold text-white">
+            <h3 className="text-xl font-bold text-foreground">
               {isEdit ? `Edit ${company?.name}` : "Provision New Organization"}
             </h3>
-            <p className="text-sm text-slate-500 mt-1">
+            <p className="text-sm text-muted-foreground mt-1">
               {isEdit
                 ? "Update organization details and settings."
                 : "Create a new isolated tenant workspace with an administrator."}
             </p>
           </div>
-          <button onClick={onClose} className="p-2 rounded-full hover:bg-white/5 transition">
-            <X className="size-5 text-slate-500" />
+          <button onClick={onClose} className="p-2 rounded-full hover:bg-muted transition">
+            <X className="size-5 text-muted-foreground" />
           </button>
         </header>
 
@@ -921,7 +1030,7 @@ function CompanyFormModal({
         >
           {/* Organization profile */}
           <fieldset className="space-y-4">
-            <legend className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-500 border-b border-white/5 pb-2 w-full">
+            <legend className="text-[10px] uppercase tracking-[0.2em] font-black text-muted-foreground border-b border-border pb-2 w-full">
               Organization Profile
             </legend>
             <div className="grid grid-cols-2 gap-4">
@@ -945,7 +1054,7 @@ function CompanyFormModal({
 
           {/* Contact info */}
           <fieldset className="space-y-4">
-            <legend className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-500 border-b border-white/5 pb-2 w-full">
+            <legend className="text-[10px] uppercase tracking-[0.2em] font-black text-muted-foreground border-b border-border pb-2 w-full">
               Contact Information
             </legend>
             <div className="grid grid-cols-2 gap-4">
@@ -972,15 +1081,15 @@ function CompanyFormModal({
               onChange={(v) => setField("address", v)}
             />
             {/* Theme color */}
-            <div className="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+            <div className="flex items-center justify-between p-4 bg-surface rounded-2xl border border-border">
               <div className="flex items-center gap-3">
-                <Palette className="size-4 text-slate-500" />
-                <span className="text-[11px] font-bold uppercase tracking-widest text-slate-400">Theme Color</span>
-                <span className="text-[11px] text-slate-600">{field("theme_color")}</span>
+                <Palette className="size-4 text-brand-primary" />
+                <span className="text-[11px] font-bold uppercase tracking-widest text-foreground">Theme Color</span>
+                <span className="text-[11px] text-muted-foreground font-mono">{field("theme_color")}</span>
               </div>
               <input
                 type="color"
-                value={field("theme_color") || "#0ea5e9"}
+                value={field("theme_color") || "#800033"}
                 onChange={(e) => setField("theme_color", e.target.value)}
                 className="size-10 bg-transparent border-none cursor-pointer rounded-lg"
               />
@@ -990,7 +1099,7 @@ function CompanyFormModal({
           {/* Owner (edit mode) */}
           {isEdit && (
             <fieldset className="space-y-4">
-              <legend className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-500 border-b border-white/5 pb-2 w-full">
+              <legend className="text-[10px] uppercase tracking-[0.2em] font-black text-muted-foreground border-b border-border pb-2 w-full">
                 Owner Details
               </legend>
               <FormField
@@ -1006,7 +1115,7 @@ function CompanyFormModal({
           {/* Administrator (create mode) */}
           {!isEdit && (
             <fieldset className="space-y-4">
-              <legend className="text-[10px] uppercase tracking-[0.2em] font-black text-slate-500 border-b border-white/5 pb-2 w-full">
+              <legend className="text-[10px] uppercase tracking-[0.2em] font-black text-muted-foreground border-b border-border pb-2 w-full">
                 Primary Administrator
               </legend>
               <div className="grid grid-cols-2 gap-4">
@@ -1024,7 +1133,10 @@ function CompanyFormModal({
                   required
                   placeholder="admin@company.com"
                   value={formData.admin_email}
-                  onChange={(v) => onFormChange({ ...formData, admin_email: v })}
+                  onChange={(v) => {
+                    setWorkEmailEdited(v.trim() !== "");
+                    onFormChange({ ...formData, admin_email: v });
+                  }}
                 />
               </div>
               <FormField
@@ -1043,14 +1155,14 @@ function CompanyFormModal({
             <button
               type="button"
               onClick={onClose}
-              className="px-6 py-2.5 text-sm font-bold text-slate-500 hover:text-white transition"
+              className="px-6 py-2.5 text-sm font-bold text-muted-foreground hover:text-foreground transition"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={isPending}
-              className="inline-flex items-center gap-2 bg-white text-black px-8 py-2.5 rounded-xl text-sm font-black hover:bg-slate-200 transition disabled:opacity-50"
+              className="inline-flex items-center gap-2 bg-gradient-brand text-white px-8 py-2.5 rounded-xl text-sm font-bold hover:opacity-95 transition disabled:opacity-50 shadow-glow-accent"
             >
               {isPending ? (
                 <><Sparkles className="size-4 animate-spin" /> Processing…</>
@@ -1082,33 +1194,33 @@ function ConfirmDeleteModal({
   onCancel: () => void;
 }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-md p-6">
-      <div className="bg-[#0d1117] border border-red-500/20 rounded-3xl w-full max-w-md p-8 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 backdrop-blur-md p-6">
+      <div className="bg-white border border-red-200 rounded-3xl w-full max-w-md p-8 shadow-2xl animate-in fade-in zoom-in-95 duration-200">
         <div className="flex items-center gap-4 mb-6">
-          <div className="size-12 rounded-2xl bg-red-500/10 flex items-center justify-center">
-            <Trash2 className="size-6 text-red-400" />
+          <div className="size-12 rounded-2xl bg-red-50 flex items-center justify-center">
+            <Trash2 className="size-6 text-red-600" />
           </div>
           <div>
-            <h3 className="text-lg font-bold text-white">Delete Organization</h3>
-            <p className="text-sm text-slate-500 mt-0.5">This action cannot be undone.</p>
+            <h3 className="text-lg font-bold text-foreground">Delete Organization</h3>
+            <p className="text-sm text-muted-foreground mt-0.5">This action cannot be undone.</p>
           </div>
         </div>
-        <p className="text-sm text-slate-400 mb-8">
+        <p className="text-sm text-muted-foreground mb-8">
           You are about to permanently delete{" "}
-          <span className="font-bold text-white">{company?.name}</span> and all associated data.
+          <span className="font-bold text-foreground">{company?.name}</span> and all associated data.
           Are you absolutely sure?
         </p>
         <div className="flex gap-3">
           <button
             onClick={onCancel}
-            className="flex-1 py-3 text-sm font-bold text-slate-400 border border-white/5 rounded-xl hover:text-white transition"
+            className="flex-1 py-3 text-sm font-bold text-muted-foreground border border-border rounded-xl hover:text-foreground transition"
           >
             Cancel
           </button>
           <button
             onClick={onConfirm}
             disabled={isPending}
-            className="flex-1 py-3 text-sm font-bold bg-red-500 text-white rounded-xl hover:bg-red-600 disabled:opacity-50 transition"
+            className="flex-1 py-3 text-sm font-bold bg-red-600 text-white rounded-xl hover:bg-red-700 disabled:opacity-50 transition"
           >
             {isPending ? "Deleting…" : "Yes, Delete"}
           </button>
@@ -1136,20 +1248,35 @@ function FormField({
   onChange: (v: string) => void;
   required?: boolean;
 }) {
+  const [showPassword, setShowPassword] = useState(false);
+  const isPassword = type === "password";
+
   return (
     <div className="space-y-1.5">
-      <label className="text-[10px] font-bold uppercase tracking-widest text-slate-500 ml-1">
+      <label className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground ml-1">
         {label}
-        {required && <span className="text-red-400 ml-0.5">*</span>}
+        {required && <span className="text-red-600 ml-0.5">*</span>}
       </label>
-      <input
-        type={type}
-        required={required}
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => onChange(e.target.value)}
-        className="w-full bg-[#161b22] border border-white/5 rounded-xl px-4 py-2.5 text-sm text-slate-200 placeholder:text-slate-600 focus:outline-none focus:border-white/20 transition"
-      />
+      <div className="relative">
+        <input
+          type={isPassword && showPassword ? "text" : type}
+          required={required}
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          className={`w-full bg-surface border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:border-brand-secondary transition ${isPassword ? "pr-10" : ""}`}
+        />
+        {isPassword && (
+          <button
+            type="button"
+            onClick={() => setShowPassword((v) => !v)}
+            aria-label={showPassword ? "Hide password" : "Show password"}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition"
+          >
+            {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

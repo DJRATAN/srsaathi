@@ -8,14 +8,19 @@ import {
   setSharedMediaCategory,
   type SharedAsset,
 } from "@/lib/share";
-import { CATEGORY_META, CATEGORY_VALUES, type Category } from "@/lib/media";
+import {
+  CATEGORY_META,
+  CATEGORY_VALUES,
+  getSignedUrls,
+  type Category,
+} from "@/lib/media";
 import { ChevronLeft, ChevronRight, Sparkles, Star, Flame, Heart, X, Film, BookImage, Images } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/review/$token")({
   head: () => ({
     meta: [
-      { title: "Review your selection — Atelier" },
+      { title: "Review your selection — SRsaathi" },
       { name: "description", content: "Browse and select your favorite photos." },
       { name: "robots", content: "noindex" },
     ],
@@ -47,15 +52,22 @@ function ReviewPage() {
 
   const assets: SharedAsset[] = mediaQuery.data ?? [];
 
-  // sign URLs once per media set
+  // sign URLs in chunked waves so 100+ file shoots load cleanly
   useEffect(() => {
     if (assets.length === 0) return;
+    let active = true;
     const paths = assets.map((a) => a.storage_path);
-    supabase.storage.from("media").createSignedUrls(paths, 3600).then(({ data }) => {
-      const m = new Map<string, string>();
-      data?.forEach((d) => d.path && d.signedUrl && m.set(d.path, d.signedUrl));
-      setUrls(m);
-    });
+    getSignedUrls(paths)
+      .then((m) => {
+        if (active) setUrls(m);
+      })
+      .catch((err) => {
+        console.error("Failed to sign review media URLs:", err);
+        if (active) toast.error("Unable to load media files. Please verify access permissions.");
+      });
+    return () => {
+      active = false;
+    };
   }, [assets]);
 
   const current = assets[index];
@@ -96,11 +108,11 @@ function ReviewPage() {
   });
 
   if (projectQuery.isLoading) {
-    return <div className="h-screen flex items-center justify-center bg-background"><Sparkles className="size-5 animate-pulse text-accent" /></div>;
+    return <div className="darkroom h-screen flex items-center justify-center bg-[#160A12] text-[#FAF7F5]"><Sparkles className="size-5 animate-pulse text-[#C2185B]" /></div>;
   }
   if (projectQuery.isError) {
     return (
-      <div className="h-screen flex items-center justify-center bg-background px-6 text-center">
+      <div className="darkroom h-screen flex items-center justify-center bg-[#160A12] text-[#FAF7F5] px-6 text-center">
         <div>
           <h1 className="font-serif italic text-4xl">Link unavailable</h1>
           <p className="text-sm text-muted-foreground mt-3">{(projectQuery.error as Error)?.message ?? "This review link is invalid or has expired."}</p>
@@ -113,12 +125,14 @@ function ReviewPage() {
   const url = current ? urls.get(current.storage_path) : null;
 
   return (
-    <div className="h-screen flex flex-col bg-background text-foreground">
-      <header className="h-16 border-b border-border flex items-center justify-between px-6 bg-background/80 backdrop-blur-md shrink-0">
+    <div className="darkroom h-screen flex flex-col bg-[#160A12] text-[#FAF7F5]">
+      <header className="h-16 border-b border-[#4B2639] flex items-center justify-between px-6 bg-[#250A19]/90 backdrop-blur-md shrink-0">
         <div>
           <h1 className="font-serif italic text-2xl">{project.project_name}</h1>
           <p className="text-[10px] uppercase tracking-widest text-muted-foreground">
-            {project.client_name ?? "Client review"} · {assets.length} files
+            {project.client_name ?? "Client review"}
+            {project.shoot_date && ` · ${new Date(project.shoot_date.replace(/-/g, "/")).toLocaleDateString()}`}
+            {" "}· {assets.length} files
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -133,7 +147,7 @@ function ReviewPage() {
         </div>
       </header>
 
-      <div className="flex-1 flex items-center justify-center relative overflow-hidden p-6">
+      <div className="flex-1 flex items-center justify-center relative overflow-hidden p-6 bg-[#160A12]">
         {assets.length === 0 ? (
           <div className="text-center"><Images className="size-10 text-muted-foreground mx-auto" /><p className="mt-3 text-sm text-muted-foreground">No media to review yet.</p></div>
         ) : (

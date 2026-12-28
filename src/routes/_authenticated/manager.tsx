@@ -15,7 +15,7 @@ import { formatDistanceToNow } from "date-fns";
 
 export const Route = createFileRoute("/_authenticated/manager")({
   head: () => ({
-    meta: [{ title: "Manager Dashboard — TenantHub" }],
+    meta: [{ title: "Manager Dashboard — SRsaathi" }],
   }),
   component: ManagerWrapper,
 });
