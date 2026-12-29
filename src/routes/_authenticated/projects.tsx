@@ -27,7 +27,9 @@ export const Route = createFileRoute("/_authenticated/projects")({
   head: () => ({ meta: [{ title: "Projects — Media Workspace" }] }),
   component: ProjectsPage,
   errorComponent: ({ error }) => (
-    <div className="p-8 text-destructive">Couldn't load projects: {error.message}</div>
+    <div className="p-8 text-destructive">
+      Couldn't load projects: {error instanceof Error ? error.message : String(error ?? "Unknown error")}
+    </div>
   ),
   notFoundComponent: () => <div className="p-8">Not found</div>,
 });
